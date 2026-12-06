@@ -23,11 +23,12 @@ function tPhr(tb){
     tb.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{ TUT.ptab=b.dataset.pt; tPhr(tb); });
     const ptb=$('#ptb');
     if(TUT.ptab==='sv'){ savedTab(ptb); return; }
+    window.__pbSecWords=false; try{ pbSecure(false); }catch(e){}
     if(TUT.ptab==='words'){ dlgWordsTab(ptb); return; }
     if(TUT.ptab==='sit'){ ptb.innerHTML=`<div class="why">📒 <b>كتيّب العبارات:</b> أهم الجمل التي ستحتاجها في كل موقف في البرازيل، مجمّعة من دروس الكورس. اختر الموقف، واسمع، وكرر. ويوجد «وضع التدريب» ليختبرك.</div><div class="grid2">${PHR.map((p,i)=>`<button class="tile" data-ph="${i}">${p[0]} ${p[1]}</button>`).join('')}</div>`;
       ptb.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{ TUT.phr=+b.dataset.ph; tPhr(tb); }); return; }
     { const pd=curP().done, all=[]; for(let n=0;n<=LAST;n++) if(getDay(n) && wordsOf(n).length) all.push(n);
-      const nd=all.filter(n=>pd[n]).length;
+      const nd=all.filter(n=>pd[n]).length; window.__pbSecWords=nd<all.length; try{ pbSecure(window.__pbSecWords); }catch(e){}
       const lessonRow=n=>`<details class="card gr ${pd[n]?'lsd':''}" data-dl="${n}"><summary>${pd[n]?'✅ ':''}<b>${esc(getDay(n).t)}</b> <small>(${wordsOf(n).length} كلمة)</small></summary><div class="dlb"></div></details>`;
       ptb.innerHTML=`<div class="why">📚 <b>كلمات كل الدروس:</b> كلمات الكورس كله متاحة هنا من الآن، حتى للدروس التي لم تصلها بعد. تصفّحها واسمعها في أي وقت لتزيد حصيلتك. الدروس التي أنهيتها عليها ✅ (${nd} من ${all.length}).</div>`+
         LVR.map(([a,b,name,code,sub,col])=>`<div class="lvh" style="--c:${col}"><b>${name} · ${code}</b> <small>${esc(sub)}</small></div>`+

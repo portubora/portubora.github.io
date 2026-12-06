@@ -1,7 +1,7 @@
 /* ui-review.js — الاستماع والمراجعة (جزء من app.js سابقًا) */
 /* ================= LISTENING STORY & SHADOWING ================= */
 const lineMs=t=>900+String(t).length*80;
-let PLAYT=null;
+let PLAYT=null; window.addEventListener('hashchange',()=>{ clearTimeout(PLAYT); });
 function playLines(lines, onLine, onEnd){
   clearTimeout(PLAYT); let k=0;
   const stepf=()=>{ if(k>=lines.length){ onEnd&&onEnd(); return; } onLine(k); speak(lines[k]); PLAYT=setTimeout(()=>{ k++; stepf(); }, lineMs(lines[k])); };
@@ -60,6 +60,9 @@ function shadowPage(){
   if(!pool.length){ box.innerHTML=`<div class="center"><div class="bigemo">📚</div><h2>أنهِ أول درس أولًا</h2><button class="btn wide" onclick="location.hash='lesson-0'">ابدأ الدرس 0</button></div>`; return; }
   shadowStep(box, shuffle(pool).slice(0,8), ()=>go('review'), `<div class="why">🗣️ جمل من الدروس التي أنهيتها. اسمع وكرر فورًا بصوت عالٍ بنفس النغمة. 5 دقائق كل يوم تُحدث فرقًا كبيرًا في النطق.</div>`, l=>`<div class="qbar"><button class="btn wide" id="nx">${l||'انتهيت ←'}</button></div>`, ()=>{});
 }
+/* ================= درس المراجعة الشاملة بعد كل وحدة ================= */
+function pendingRev(p){ return null; /* المنهج الجديد له امتحانات وحدات وامتحانات شاملة ومراجعة مفاجئة؛ لا نفرض درس مراجعة يقطع الطريق */ p=p||curP(); const nx=nextLesson(p), allDone=nx===LAST&&p.done[LAST]; for(let ui=UNITS.length-1;ui>=1;ui--){ const [ua,ub]=UNITS[ui]; if(ub<nx||allDone){ let ok=true; for(let k=ua;k<=ub;k++) if(!p.done[k]){ ok=false; break; } if(!ok) return null; return (p.rev&&p.rev[ui])?null:ui; } } return null; }
+/* ================= REVIEW TAB & PLAY ================= */
 function listenPage(){
   const ls=Object.keys(done).map(Number).filter(n=>storyOf(n)).sort((a,b)=>a-b);
   shell('','',`<div class="lsbar"><button class="x" id="lsX">✕</button><div class="stitle" style="margin:0;flex:1">🎧 حوارات الاستماع</div></div><div id="stp" class="stp"></div>`,{full:true});
@@ -77,36 +80,6 @@ function listenPage(){
 }
 
 /* ================= درس المراجعة الشاملة بعد كل وحدة ================= */
-function pendingRev(p){ return null; /* المنهج الجديد له امتحانات وحدات وامتحانات شاملة ومراجعة مفاجئة؛ لا نفرض درس مراجعة يقطع الطريق */ p=p||curP(); const nx=nextLesson(p), allDone=nx===LAST&&p.done[LAST]; for(let ui=UNITS.length-1;ui>=1;ui--){ const [ua,ub]=UNITS[ui]; if(ub<nx||allDone){ let ok=true; for(let k=ua;k<=ub;k++) if(!p.done[k]){ ok=false; break; } if(!ok) return null; return (p.rev&&p.rev[ui])?null:ui; } } return null; }
-function revQs(ui){
-  const [ua,ub]=UNITS[ui], cur=[], old=[];
-  for(let i=ua;i<=ub;i++) cur.push(...poolOf(i)); for(let i=0;i<ua;i++) old.push(...poolOf(i));
-  const total=ui<=1?40:50, nc=old.length?Math.round(total*0.65):total;
-  const out=mixQs(cur,nc); if(old.length){ const have=new Set(out.map(q=>q.key)); out.push(...mixQs(old.filter(q=>!have.has(q.key)), total-out.length)); }
-  return shuffle(out).slice(0,total);
-}
-function revPage(ui, direct){
-  const [ua,ub,ut]=UNITS[ui]||[]; if(ut==null) return go('path');
-  needAudio(ub);
-  const p=curP(); p.revq=p.revq||{};
-  let st=p.revq[ui]; if(!st||!st.keys||st.keys.some(k=>!/^L\d/.test(k))){ st=p.revq[ui]={keys:revQs(ui).map(q=>q.key), c:0, right:0}; persist(); }
-  const all=ALLQ(), qs=st.keys.map(k=>all[k]).filter(Boolean), CH=10, nch=Math.ceil(qs.length/CH);
-  shell('','',`<div class="lsbar" style="--c:#6A1B9A"><div class="pbar"><i style="width:${Math.round(st.c/nch*100)}%"></i></div><span class="small">${st.c}/${nch}</span><button class="x" id="lsX">✕</button></div><div id="stp" class="stp"></div>`,{full:true});
-  $('#lsX').onclick=()=>go('path');
-  const box=$('#stp');
-  const startChunk=()=>{ const part=qs.slice(st.c*CH,(st.c+1)*CH);
-    box.innerHTML=`<div class="stitle">🔁 مراجعة شاملة · المجموعة ${st.c+1} من ${nch}</div><div class="why">💡 <b>لماذا هذا الدرس؟</b> بعد ${esc(ut)} نراجع على <b>كل ما سبق من أول الكورس</b> (${qs.length} سؤالًا)، لكي لا تُنسى المعلومة. الأسئلة على مجموعات، وبعد كل 10 أسئلة يُحفظ مكانك.</div><div id="pl"></div>`;
-    player($('#pl'), part, {xp:5, onDone:r=>{ st.c++; st.right+=r.right; persist();
-      if(st.c>=nch){ const acc=Math.round(st.right/qs.length*100); p.rev=p.rev||{}; p.rev[ui]=1; addXp(p,50); delete p.revq[ui]; persist(); sfxWin();
-        box.innerHTML=`<div class="center result"><div class="confetti">${'<i></i>'.repeat(24)}</div><div class="bigemo">🏆</div><h1>${acc}%</h1><h2>أنهيت المراجعة الشاملة!</h2><p>أجبت عن ${st.right} من ${qs.length}. الأسئلة التي أخطأت فيها ستعود إليك في المراجعة الذكية.</p><button class="btn wide" id="gn">أكمل الدروس ←</button>${duelBtn(UNITS[ui][0],UNITS[ui][1],'على هذه الوحدة')}</div>`; $('#gn').onclick=()=>go('path'); return; }
-      sfxOk(); box.innerHTML=`<div class="center"><div class="bigemo">✅</div><h2>أنهيت المجموعة ${st.c} من ${nch}</h2><p>${r.right} من ${r.total} صحيحة. حُفظ مكانك.</p></div><div class="qbar"><button class="btn wide" id="nx">المجموعة التالية ←</button></div><button class="link" id="brk" style="display:block;margin:10px auto">☕ استراحة — أكمل لاحقًا</button>`;
-      $('#nx').onclick=()=>revPage(ui,true); $('#brk').onclick=()=>go('path'); }}); };
-  if(direct) startChunk();
-  else if(st.c>0){ box.innerHTML=`<div class="center"><div class="bigemo">📌</div><h2>أكمل من مكانك</h2><p>أنهيت ${st.c} من ${nch} مجموعات.</p></div><div class="qbar"><button class="btn wide" id="go1">كمّل ←</button></div>`; $('#go1').onclick=startChunk; }
-  else { box.innerHTML=`<div class="center"><div class="bigemo">🔁</div><h2>مراجعة شاملة</h2><p>${esc(ut)} انتهيت! الآن ${qs.length} سؤالًا على كل ما تعلمته من أول الكورس، مقسّمة ${nch} مجموعات.</p></div><div class="qbar"><button class="btn wide" id="go1">هيا نبدأ ←</button></div>`; $('#go1').onclick=startChunk; }
-}
-
-/* ================= REVIEW TAB & PLAY ================= */
 function reviewTab(){
   const due=Math.min(dueCount(),30);
   shell('review','المراجعة',`
@@ -138,4 +111,22 @@ function playPage(kind){
   if(!qs.length){ box.innerHTML=`<div class="center"><div class="bigemo">🎉</div><h2>${kind==='mistakes'?'لا توجد أخطاء!':'لا يوجد شيء مستحق الآن'}</h2><button class="btn wide" id="bk">رجوع</button></div>`; $('#bk').onclick=back; return; }
   const pb=document.createElement('div'); box.appendChild(pb);
   player(pb, qs, {xp:5, sessionId:`review:${kind}`, onDone:r=>{ sfxWin(); box.innerHTML=`<div class="center result"><div class="confetti">${'<i></i>'.repeat(18)}</div><div class="bigemo">🎯</div><h2>${r.right} من ${r.total}</h2><p>اليوم أجبت عن ${todayCount()} سؤال من هدف ${curP().goal||30}.</p><button class="btn wide" id="ag">مراجعة أخرى</button><button class="btn sec wide" id="bk" style="margin-top:8px">رجوع</button></div>`; $('#ag').onclick=()=>playPage(kind); $('#bk').onclick=back; }});
+}
+
+/* 🃏 بطاقات الكلمات (تُستعمل في المراجعة) */
+function flashStep(box, cards, next, whyHtml){ whyHtml=whyHtml||'';
+  let q=[...cards], k=0, seen=0;
+  const draw=()=>{
+    if(!q.length){ box.innerHTML=`<div class="center"><div class="bigemo">🃏</div><h2>أنهيت البطاقات</h2></div><div class="qbar"><button class="btn wide" id="nx">التالي ←</button></div>`; $('#nx').onclick=next; return; }
+    const w=q[0];
+    box.innerHTML=`<div class="stitle">🃏 بطاقات</div>${whyHtml}<div class="fc" id="fc"><div class="fi"><div class="ff"><div class="pt fcw">${esc(WA(w.p))}</div><button class="say huge" data-say="${esc(WA(w.p))}">🔊</button></div><div class="fb2">${wimg(w.p,"wimg fcimg")}<div class="pt fcw small2">${esc(WA(w.p))}</div><div class="r">${esc(w.r)}</div><div class="fcm">${esc(w.m)}</div><button class="say" data-say="${esc(WA(w.p))}" style="margin-top:10px">🔊</button></div></div></div>
+    <div class="small center" style="margin:6px 0">فاضل ${q.length} · <button class="link" id="fFlip" style="margin:0">🔄 اقلب البطاقة</button></div>
+    <div class="fcb"><button class="btn bad wide" id="fNo">✗ لا أعرفها</button><button class="btn wide" id="fYes">✓ أعرفها</button></div>`;
+    setTimeout(()=>speak(w.p),200);
+    const fc=$('#fc'); fc.onclick=e=>{ if(e.target.closest('.say')) return; fc.classList.toggle('flip'); };
+    const yes=()=>{ q.shift(); seen++; sfxOk(); draw(); }, no=()=>{ q.push(q.shift()); fc.classList.add('flip'); setTimeout(draw,700); };
+    $('#fYes').onclick=yes; $('#fNo').onclick=no; $('#fFlip').onclick=()=>fc.classList.toggle('flip');
+    let sx=null; fc.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; },{passive:true}); fc.addEventListener('touchend',e=>{ if(sx===null) return; const dx=e.changedTouches[0].clientX-sx; if(dx>70) yes(); else if(dx<-70) no(); sx=null; });
+  };
+  draw();
 }

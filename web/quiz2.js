@@ -34,7 +34,7 @@ function q2Upd(i,n,streak){ const N=document.getElementById('q2N'), f=document.g
   if(document.querySelector('.q2ls')){ const cb=document.getElementById('comboB'); if(cb) cb.style.display='none'; }
   const mk=document.querySelector('.q2mk'); if(mk&&streak!=null){ const up=streak>(q2Upd._s||0); q2Upd._s=streak; if(up){ mk.src='wimg/ch_louro_'+(streak>=5?'party':'happy')+'.webp'; clearTimeout(q2Upd._t); q2Upd._t=setTimeout(()=>{ mk.src='wimg/ch_louro_base.webp'; },1600); } }
   if(f&&streak!=null){ f.textContent='🔥 '+streak; f.classList.toggle('on',streak>0); if(streak>0){ f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop'); } } }
-setInterval(()=>{ const N=document.getElementById('q2N'); if(N&&N.textContent&&!document.querySelector('#ncBox .qcard')) N.textContent=''; },600);
+setInterval(()=>{ if(document.hidden) return; const N=document.getElementById('q2N'); if(N&&N.textContent&&!document.querySelector('#ncBox .qcard')) N.textContent=''; },600);
 
 (function(){ const css=`
 .q2ls{flex-direction:column;align-items:stretch;gap:4px}
@@ -108,8 +108,8 @@ function q2Result(r){ if(!r||r.dataset.q2) return; r.dataset.q2=1;
   const mem=r.querySelector('.ncmem');
   if(mem){ const segs=mem.innerHTML.split(' · '), tiles=[]; let saved='';
     segs.forEach(sg=>{ const num=(sg.match(/<b>(\d+)<\/b>/)||[])[1]; if(num==null) return;
-      if(/اتحفظت/.test(sg)){ tiles.push(['✅','حُفظت الآن',num,'g']); const m=sg.match(/\((.*)\)/); if(m) saved=m[1]; }
-      else if(/رجعت/.test(sg)) tiles.push(['🔁','رجعت للتثبيت',num,'r']);
+      if(/اتحفظت|حُفظت الآن/.test(sg)){ tiles.push(['✅','حُفظت الآن',num,'g']); const m=sg.match(/\((.*)\)/); if(m) saved=m[1]; }
+      else if(/رجعت|عادت إلى التثبيت/.test(sg)) tiles.push(['🔁','عادت إلى التثبيت',num,'r']);
       else if(/التثبيت/.test(sg)) tiles.push(['⏳','في التثبيت',num,'y']); });
     if(tiles.length){ mem.className='q2tiles'; mem.innerHTML=tiles.map(t=>`<div class="q2tile ${t[3]}"><b>${t[2]}</b><span>${t[0]} ${t[1]}</span></div>`).join('')+(saved?`<div class="q2saved">${saved}</div>`:''); } }
   const sk=[...r.querySelectorAll('.small')].find(x=>/^🔥/.test(x.textContent.trim())&&/متتالي/.test(x.textContent));

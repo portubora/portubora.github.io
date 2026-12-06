@@ -206,7 +206,6 @@ function acc(d){
   try{ const L=bigJ('USR'), now=Date.now(); let u=L.find(x=>x.e===e); const pub=x=>({ok:true,st:x.st,until:x.until,n:x.n,wa:x.wa,mc:x.mc?1:0,v:x.v===0?0:1});
     if(d.op==='ureg'||(d.op==='acct'&&!u&&d.reg)){ if(u) return {ok:false,err:'exists'}; const salt=String(Math.random()).slice(2); const r=d.reg||d;
       u={e:e,n:String(r.n||'').slice(0,40),wa:String(r.wa||'').slice(0,20),salt:salt,h:hx(salt+d.pk),st:'trial',until:now+14*864e5,reg:now,last:now,dev:String(d.dev||'').slice(0,12),ver:String(d.ver||'').slice(0,20),prog:d.prog||{},v:0};
-      { const lc=+d.lic||0; if(lc>now) u.lic=Math.min(lc,now+5*365*864e5); }
       const sent=vfSend(u); L.push(u); setBig('USR',JSON.stringify(L.slice(-800))); const R=pub(u); R.sent=sent; return R; }
     if(!u||u.h!==hx(u.salt+d.pk)) return {ok:false,err:'auth'};
     if(d.op==='uvsend'){ const sent=u.v===0?vfSend(u):false; setBig('USR',JSON.stringify(L)); return {ok:true,sent:sent,v:u.v===0?0:1}; }
@@ -377,7 +376,7 @@ function doPost(e){
   if(d.op==='gw') return out({ok:true,list:gwList()});
   if(d.op==='dlgs') return out({ok:true,list:bigJ('DLGA')});
   if(d.op==='dlg'){ if(!Array.isArray(d.l)||d.l.length<2) return out({ok:false}); const P=bigJ('DLGP'); P.push({id:'g'+Date.now()+Math.random().toString(36).slice(2,7),nick:String(d.nick||'متعلم').slice(0,16),t:String(d.t||'').slice(0,60),l:d.l.slice(0,14).map(x=>[String(x[0]||'').slice(0,20),String(x[1]||'').slice(0,200),String(x[2]||'').slice(0,200)]),q:(Array.isArray(d.q)?d.q:[]).slice(0,3),w:dlgWordsSafe(d.w)}); setBig('DLGP',JSON.stringify(P.slice(-25))); return out({ok:true}); }
-  if(d.op==='cget'){ const Q=bigJ('CQ').filter(x=>x.st==='ok').map(x=>({id:x.id,n:x.n,k:x.k,q:x.q,a:x.a,nick:x.nick,ts:x.ts})); return out({ok:true,notes:bigJ('CN'),qs:Q}); }
+  if(d.op==='cnget'){ const Q=bigJ('CQ').filter(x=>x.st==='ok').map(x=>({id:x.id,n:x.n,k:x.k,q:x.q,a:x.a,nick:x.nick,ts:x.ts})); return out({ok:true,notes:bigJ('CN'),qs:Q}); }
   if(d.op==='cask'){ const n=+d.n, q0=String(d.q||'').trim().slice(0,300); if(!(n>=0)||q0.length<4) return out({ok:false,err:'q'});
     const qq=UKEY?{ok:true,left:null}:quota(d.uid,1); if(!qq.ok) return out(qq);
     const r=gem('You are a patient Brazilian Portuguese teacher for Arabic speakers. Lesson topic: '+String(d.lt||'').slice(0,120)+'. Answer the student question in simple Modern Standard Arabic (no dialect), at most 8 short lines. Write every Portuguese word or sentence followed by its Arabic pronunciation in square brackets. No markdown. No greetings or closing pleasantries. Question: '+q0,false,false,false,!!d.alt);

@@ -7,7 +7,7 @@
 
 const NC_SEX=()=>{ try{ return (STATE.settings&&STATE.settings.sex)||''; }catch(e){ return ''; } };
 const ncG=(m,f)=>NC_SEX()==='f'?f:m;
-const ncW=(p,r,m,o)=>Object.assign({k:'w',p,r,m},o||{});       // كلمة أو عبارة
+const ncW=(p,r,m,o)=>{ const x=Object.assign({k:'w',p,r,m},o||{}); try{ NC_WREG.push(x); ncWfxOne(x); }catch(e){} return x; };       // كلمة أو عبارة
 const ncS=(p,r,ex,m)=>({k:'s',p,r,ex,m:m||('صوت «'+r+'»')});   // صوت حرف
 const NC_SOUNDS=['ش','تش','ك','س','ز','ژ','ج','هـ','ر','نْي','لْي','پ','ب','ڤ','ف','لا يُنطق'];
 
@@ -1974,7 +1974,6 @@ function ncHandUnits(){ return [
 function ncAutoUnits(){ if(typeof NC_AUTO==='undefined') return [];
   return NC_AUTO.map(U=>({u:U.u, ic:'📘', auto:1, ls:U.ls.map((l,k)=>{ const items=l.items.map(([p,r,m,parts])=>ncW(p,r,m,parts?{parts}:{}));
       const intro=[]; if(k===0&&U.goal) intro.push({k:'goal',why:U.goal});
-      (l.old||[]).forEach(b=>intro.push({k:'old',b}));
       const ph=items.find(x=>x.parts&&x.parts.length>=2); if(ph) intro.push({k:'break',title:'تفكيك الجملة',p:ph.p,r:ph.r,m:ph.m,parts:ph.parts.map(([w,r,m])=>[w,r||'',m||'']),lit:ph.parts.map(x=>x[2]||'…').join(' + ')});
       return {t:l.t, items, intro}; }).concat([{t:'🏆 امتحان: '+U.u, rev:true, items:[]}]) })); }
 function ncUnits(){ return ncHandUnits().concat(ncAutoUnits()); }
@@ -2355,7 +2354,7 @@ function ncPractice(kind){
 function ncWords(){
   const M=ncM(), L=ncLearned();
   shell('tools','💪 قوّة كلماتي',`<div class="why">كل كلمة لها 4 خانات. تمتلئ كلما أجبت عنها صحيحًا، وتنقص إذا ابتعدت عنها طويلًا. املأها كلها!</div>
-    <div class="card">${L.length?L.map(x=>`<div class="ncwr"><button class="ib" data-say="${esc(x.p)}">🔊</button><span class="pt" dir="ltr">${esc(x.p)}</span><span class="small">${esc(x.m)}</span>${ncBarsHtml(ncBars(M[x.p]))}</div>`).join(''):'<div class="small center">لا توجد كلمات بعد.</div>'}</div>
+    <div class="card">${L.length?L.map(x=>`<div class="ncwr"><button class="ib" data-say="${esc(x.p)}">🔊</button><span class="pt" dir="ltr">${esc(x.p)}</span><span class="small">${esc(x.m)}</span>${typeof wfxBtn==='function'?wfxBtn(x.p,x.r,x.m):''}${ncBarsHtml(ncBars(M[x.p]))}</div>`).join(''):'<div class="small center">لا توجد كلمات بعد.</div>'}</div>
     <button class="btn wide" id="ncPw">💪 تدرّب الآن</button>`);
   $('#ncPw').onclick=()=>go('newc-p');
 }
@@ -2425,6 +2424,7 @@ function ncSexPick(box, then){
   box.innerHTML=`<div class="card center"><div class="bigemo">🙂</div><b>قبل أن نبدأ: أنت…</b><p class="small">في البرتغالية يتغير بعض الكلام حسب المتكلم: الرجل يقول <b class="pt">Obrigado</b> والمرأة تقول <b class="pt">Obrigada</b>. سنعرض الأمثلة بصيغتك.</p><div class="row2"><button class="btn" data-sx="m">👨 رجل</button><button class="btn" data-sx="f">👩 امرأة</button></div></div>`;
   box.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{ STATE.settings.sex=b.dataset.sx; persist(); then(); });
 }
+function ncNextTitle(){ const F=ncFlat(), D=ncDone(); const l=F.find((x,i)=>!D[i]&&!x.all); return l?String(l.t).replace(/<[^>]+>/g,''):''; }
 function ncOpenIdx(F){ try{ if(ownerBypass()) return F.length-1; }catch(e){} /* المدير: كل شيء مفتوح */ const D=ncDone(); for(let i=0;i<F.length;i++){ const l=F[i]; if(l.rev&&!(D[i]&&D[i].pass)) return i; } return F.length-1; } // آخر درس مسموح: حتى أول امتحان لم يُجتز
 function ncList(){
   const F=ncFlat(), D=ncDone(), goal=ncGoal(), today=ncToday(), cur=F.findIndex((l,i)=>!D[i]||(l.rev&&!D[i].pass)), lim=ncOpenIdx(F);
@@ -2943,6 +2943,7 @@ function ncReadPage(i){
 }
 function ncPage(i){
   const F=ncFlat(), L=F[i]; if(!L) return go('newc');
+  { let lim=Infinity; try{ lim=ncOpenIdx(F); }catch(e){} if(i>lim&&!(typeof ownerBypass==='function'&&ownerBypass())){ try{ toastMini('🔒 يُفتح بعد اجتياز الامتحان السابق'); }catch(e){} return go('newc'); } }
   const EX=L.rev||L.all; window.__ncActiveLessonIndex=i; window.__admSkipped=false;
   shell('','',`<div class="lsbar"><button class="x" id="ncX">✕</button><div class="stitle" style="margin:0;flex:1">${L.uic} ${esc(L.t)}</div><button class="ncnb" id="ncNb">📝<b>${ncNotes(i).length||''}</b></button></div><div class="ncbar top"><i id="ncPr" style="width:0"></i></div><div id="ncBox" class="stp"></div>`,{full:true});
   $('#ncX').onclick=()=>go('newc'); $('#ncNb').onclick=()=>ncNoteSheet(i,L);
@@ -2976,16 +2977,16 @@ function ncPage(i){
       else if(!ok){ if(mode!=='pop') mist++; if(!src._rq){ const it=ip&&IT[ip]; let alt=null; if(it){ const xs=ncQsFor(it,KN).filter(x=>x.t!==src.t&&!x.speak); if(xs.length) alt=xs[Math.floor(Math.random()*xs.length)]; } const rq=Object.assign({},alt||src,{_rq:1}); const at=Math.min(qs.length,answered+3); qs.splice(at,0,rq); } }
       const why=src.why; setTimeout(()=>{ const sh=pl.querySelector('.sheet'); if(!sh) return;
         if(why&&!sh.querySelector('.ncwhy')) sh.querySelector('.sh-go').insertAdjacentHTML('beforebegin',`<div class="ncwhy">👨‍🏫 ${why}</div>`);
+        { const it=!ok&&ip&&IT[ip]; if(it&&!sh.querySelector('.sh-fx')&&typeof wfxBtn==='function'&&msgUrl()) sh.querySelector('.sh-go').insertAdjacentHTML('beforebegin',`<button class="link sh-fx" data-fx="${esc(it.p)}" data-fr="${esc(it.r||'')}" data-fm="${esc(it.m||'')}" style="display:block;margin:0 auto 8px;font-size:.85rem;color:var(--muted)">🔤 تصحيح الترجمة</button>`); }
         },0); },
       onDone:()=>after() });
     base=qs.length; // includes the newly interleaved types from the shared question player
   }
   function finish(){
     if(window.__admSkipped){ window.__admSkipped=false; box.innerHTML=`<div class="center result"><div class="bigemo">👁️</div><h2>انتهت معاينة الدرس</h2><p class="small">وضع الإدارة: تخطّيت أسئلة، فلم يُسجَّل تقدّم ولا نجوم ولا كلمات.</p><button class="btn wide" id="ncBk">↩️ رجوع إلى الدروس</button></div>`; $('#ncBk').onclick=()=>go('newc'); return; } /* معاينة الإدارة لا تُسجّل */
-    setTimeout(ncSyncOld,0);
     ncTrack(T=>{ T.f[i]=(T.f[i]||0)+1; T.sec[i]=(T.sec[i]||0)+Math.min(1800,Math.round((Date.now()-t0)/1000)); T.n=(T.n||0)+1; T.mx=Math.max(T.mx||0,i); }); ncFlush();
     const M=ncM(), C=(curP().ncClock||0)+(EX?0:1); curP().ncClock=C; const nowMem=[], back=[];
-    const memLine0=()=>{ const st=F.slice(0,i+1).flatMap(l=>l.items).filter(x=>M[x.p]&&M[x.p].st<3).length; return `<div class="ncmem">${nowMem.length?`✅ اتحفظت الآن: <b>${nowMem.length}</b> · `:''}⏳ في التثبيت: <b>${st}</b>${back.length?` · 🔁 رجعت للتثبيت: <b>${back.length}</b>`:''}</div>`; };
+    const memLine0=()=>{ const st=F.slice(0,i+1).flatMap(l=>l.items).filter(x=>M[x.p]&&M[x.p].st<3).length; return `<div class="ncmem">${nowMem.length?`✅ حُفظت الآن: <b>${nowMem.length}</b> · `:''}⏳ في التثبيت: <b>${st}</b>${back.length?` · 🔁 عادت إلى التثبيت: <b>${back.length}</b>`:''}</div>`; };
     const touch=(p,isNew)=>{ const m=M[p]||(M[p]={st:0,due:C}); const S=sess[p];
       if(S&&S.bad&&S.rec){ m.x=(m.x||0)+1; m.lx=C; m.fix=1; if(m.st>1) m.st--; m.due=C; return; } /* أخطأ ثم صحّحها بصيغة أخرى: متابعة خفيفة لا نسيان كامل */
       if(S&&S.bad){ m.x=(m.x||0)+1; m.lx=C; m.fix=2; if(m.st>0) back.push(p); m.st=0; m.due=C; return; }
@@ -2999,16 +3000,16 @@ function ncPage(i){
     else { const stars=mist===0?3:mist<=3?2:1; rec=D[i]={s:Math.max(stars,(D[i]&&D[i].s)||0),t:Date.now()}; }
     const Lg=p.ncLog&&p.ncLog.d===todayN()?p.ncLog:{d:todayN(),n:0}; if(!EX) Lg.n++; p.ncLog=Lg; persist(); ncChalCheck();
     const stab=F.slice(0,i+1).flatMap(l=>l.items).filter(x=>M[x.p]&&M[x.p].st<3).length, gl=Math.ceil(ncGoal()/5);
-    const memLine=`<div class="ncmem">${nowMem.length?`✅ اتحفظت الآن: <b>${nowMem.length}</b> (${nowMem.map(x=>`<span class="pt">${esc(x)}</span>`).join('، ')}) · `:''}⏳ في التثبيت: <b>${stab}</b>${back.length?` · 🔁 رجعت للتثبيت: <b>${back.length}</b>`:''}</div>`;
+    const memLine=`<div class="ncmem">${nowMem.length?`✅ حُفظت الآن: <b>${nowMem.length}</b> (${nowMem.map(x=>`<span class="pt">${esc(x)}</span>`).join('، ')}) · `:''}⏳ في التثبيت: <b>${stab}</b>${back.length?` · 🔁 عادت إلى التثبيت: <b>${back.length}</b>`:''}</div>`;
     let body;
     if(EX){ const score=rec.last, pass=score>=80;
       const byL={}; exBad.forEach(pv=>{ const l=ncLessonOf(pv,F); const k=l?F.indexOf(l):-1; (byL[k]=byL[k]||[]).push(pv); });
-      const rep=exBad.length?`<div class="card" style="text-align:right"><b>📋 تقرير الامتحان</b><div class="small">الكلمات التي أخطأت فيها رجعت للتثبيت، وستظهر لك في الدروس القادمة: 5 ثم 3 ثم 2.</div>${Object.keys(byL).map(k=>`<div class="ncrep"><button class="link" data-go="${k}">📖 ${k>=0?esc(F[k].t):'—'}</button>: ${byL[k].map(x=>`<b class="pt">${esc(x)}</b>`).join('، ')}</div>`).join('')}</div>`:'<div class="why">🌟 لم تنسَ أي كلمة!</div>';
+      const rep=exBad.length?`<div class="card" style="text-align:right"><b>📋 تقرير الامتحان</b><div class="small">الكلمات التي أخطأت فيها عادت إلى التثبيت، وستظهر لك في الدروس القادمة: 5 ثم 3 ثم 2.</div>${Object.keys(byL).map(k=>`<div class="ncrep"><button class="link" data-go="${k}">📖 ${k>=0?esc(F[k].t):'—'}</button>: ${byL[k].map(x=>`<b class="pt">${esc(x)}</b>`).join('، ')}</div>`).join('')}</div>`:'<div class="why">🌟 لم تنسَ أي كلمة!</div>';
       if(L.all){ const U={}; F.slice(0,i).filter(l=>!l.rev&&!l.all).forEach(l=>{ const k=l.unit; U[k]=U[k]||{t:0,b:0}; l.items.forEach(x=>{ U[k].t++; if(exBad.includes(x.p)) U[k].b++; }); });
         const arr=Object.entries(U).map(([u,v])=>({u,r:v.t?Math.round((v.t-v.b)/v.t*100):100})).sort((a,b)=>a.r-b.r);
         body=`${rep}<div class="card" style="text-align:right"><b>📊 مستواك في كل وحدة</b>${arr.map(x=>`<div class="ncrep">${x.r>=80?'💪':'⚠️'} ${esc(x.u)}: <b>${x.r}%</b></div>`).join('')}</div>`; }
       else body=rep;
-      box.innerHTML=`<div class="center result"><div class="bigemo">${pass?'🏆':'📚'}</div><h2>${score}%</h2><p>${pass?(L.all?'نجحت! ذاكرتك قوية.':'نجحت! الوحدة التالية مفتوحة.'):(L.all?'لا بأس! الكلمات التي نسيتها رجعت للتثبيت، وستراجعها في الدروس القادمة. تابع دروسك، ويمكنك إعادة هذا الامتحان من الخريطة متى شئت.':'تحتاج 80% للنجاح. راجع الكلمات في التقرير ثم أعد الامتحان.')}</p>${memLine}${body}${(pass||L.all)&&F[i+1]?`<button class="btn wide" id="ncNx" style="margin-top:12px">التالي: ${esc(F[i+1].t)} ←</button>`:''}<button class="btn ${pass?'sec ':''}wide" style="margin-top:8px" id="ncAg">🔁 أعد الامتحان بأسئلة جديدة</button><button class="btn sec wide" style="margin-top:8px" id="ncBk">خريطة الدروس</button></div>`;
+      box.innerHTML=`<div class="center result"><div class="bigemo">${pass?'🏆':'📚'}</div><h2>${score}%</h2><p>${pass?(L.all?'نجحت! ذاكرتك قوية.':'نجحت! الوحدة التالية مفتوحة.'):(L.all?'لا بأس! الكلمات التي نسيتها عادت إلى التثبيت، وستراجعها في الدروس القادمة. تابع دروسك، ويمكنك إعادة هذا الامتحان من الخريطة متى شئت.':'تحتاج 80% للنجاح. راجع الكلمات في التقرير ثم أعد الامتحان.')}</p>${memLine}${body}${(pass||L.all)&&F[i+1]?`<button class="btn wide" id="ncNx" style="margin-top:12px">التالي: ${esc(F[i+1].t)} ←</button>`:''}<button class="btn ${pass?'sec ':''}wide" style="margin-top:8px" id="ncAg">🔁 أعد الامتحان بأسئلة جديدة</button><button class="btn sec wide" style="margin-top:8px" id="ncBk">خريطة الدروس</button></div>`;
       box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go('newc-'+b.dataset.go));
       if(pass){ try{ const P_=curP(); P_.ncExSt=P_.ncExSt||{}; if(!P_.ncExSt[i]){ P_.ncExSt[i]=1; ncAddStars(20); } sfxWin(); if(typeof fxFinale==='function') fxFinale('louro'); }catch(e){} }
     } else { const stars=mist===0?3:mist<=3?2:1; ncStreakTouch(); ncAddStars(stars*5); persist(); try{ sfxWin(); if(typeof fxFinale==='function') fxFinale('louro'); }catch(e){}
@@ -3029,7 +3030,6 @@ function ncPage(i){
     if(st.k==='goal') box.innerHTML=ncIso(`<div class="card"><div class="stitle">🎯 لماذا هذا الدرس؟</div><div class="why">${st.why}</div></div>${nextBtn('هيا نبدأ ←')}`);
     else if(st.k==='examIntro'){ const n=L.all?F.slice(0,i).filter(l=>!l.rev&&!l.all).flatMap(l=>l.items).length:F.filter(l=>l.ui===L.ui&&!l.rev&&!l.all).flatMap(l=>l.items).length;
       box.innerHTML=`<div class="card center"><div class="bigemo">${L.all?'🎓':'🏆'}</div><div class="stitle">${esc(L.t)}</div><p>${L.all?'امتحان على كل ما تعلّمته من أول المنهج':'امتحان على كل كلمات هذه الوحدة'}: <b>${n}</b> كلمة.</p><div class="why">✅ النجاح: <b>80%</b>. لا تعود الأسئلة في الامتحان، والكلمات التي تخطئ فيها ترجع للتثبيت وتظهر لك في الدروس القادمة.${L.all?'<br>📊 في النهاية: تقرير بالكلمات المنسية ومستواك في كل وحدة.':''}</div></div>${!L.all&&L.ui>=5&&typeof lisUnitPage==='function'?`<button class="btn sec wide" style="margin-bottom:8px" onclick="location.hash='lis-u-${L.ui}'">🎧 قبل الامتحان: اسمع وافهم <small>(اختياري)</small></button>`:''}${nextBtn('ابدأ الامتحان ←')}`; }
-    else if(st.k==='old') box.innerHTML=`<div class="card"><div class="stitle">👨‍🏫 ${st.b.h||'شرح'}</div>${renderItem([st.b.t,st.b.c])}</div>${nextBtn()}`;
     else if(st.k==='teach') box.innerHTML=ncIso(`<div class="card">${st.gram!=null&&typeof ncGramTag==='function'?ncGramTag(st.gram):''}<div class="stitle">👨‍🏫 ${st.title}</div>${st.html||''}${st.ex?ncExRows(st.ex):''}${st.gram!=null&&window.GRAM_LESSON&&GRAM_LESSON[L.t+'|'+st.gram]?`<details class="ncgf" open><summary>📖 شرح القاعدة في هذا الدرس</summary><div class="gfull">${GRAM_LESSON[L.t+'|'+st.gram]}</div></details>`:''}</div>${nextBtn()}`);
     else if(st.k==='tip') box.innerHTML=ncIso(`<div class="card"><div class="stitle">💡 معلومة</div><div class="tip">${st.html}</div></div>${nextBtn()}`);
     else if(st.k==='break') box.innerHTML=ncIso(`<div class="card"><div class="stitle">🔍 ${st.title}</div>${ncBreak(st)}</div>${nextBtn()}`);
@@ -3044,7 +3044,7 @@ function ncPage(i){
     else if(st.k==='pop'){ const pq=ncPopQs(i,F); if(!pq.length){ ncPopDone(100); return next(); }
       box.innerHTML=`<div class="card center"><div class="bigemo">⚡</div><div class="stitle">مراجعة مفاجئة!</div><p>${pq.length} أسئلة سريعة على كلمات سابقة، لنعرف ماذا بقي في ذاكرتك. بعدها يبدأ الدرس.</p></div>${nextBtn('هيا ←')}`;
       $('#ncN').onclick=()=>{ let ok=0, n=0; runQs(ncSpace(pq),()=>{ const sc=n?Math.round(ok/n*100):100; ncPopDone(sc);
-        box.innerHTML=`<div class="card center"><div class="bigemo">${sc>=80?'💪':'📚'}</div><div class="stitle">${sc>=80?'ذاكرتك قوية!':'لا بأس، سنثبّتها معًا'}</div><p>أجبت صحيحًا عن <b>${ok}</b> من <b>${n}</b>.</p>${sc<80?'<p class="small">الكلمات التي نسيتها رجعت للتثبيت، وستظهر لك في الدروس القادمة.</p>':''}</div>${nextBtn('إلى الدرس ←')}`; $('#ncN').onclick=next; },'pop');
+        box.innerHTML=`<div class="card center"><div class="bigemo">${sc>=80?'💪':'📚'}</div><div class="stitle">${sc>=80?'ذاكرتك قوية!':'لا بأس، سنثبّتها معًا'}</div><p>أجبت صحيحًا عن <b>${ok}</b> من <b>${n}</b>.</p>${sc<80?'<p class="small">الكلمات التي نسيتها عادت إلى التثبيت، وستظهر لك في الدروس القادمة.</p>':''}</div>${nextBtn('إلى الدرس ←')}`; $('#ncN').onclick=next; },'pop');
         window.__ncPopCount=(q,o)=>{ if(!q._rq){ n++; if(o) ok++; } }; }; return; }
     else if(st.k==='weak'){ const wq=ncWeakQs(i,F,1); box.innerHTML=`<div class="card center"><div class="bigemo">🎯</div><div class="stitle">قبل الدرس التالي: نقاط ضعفك</div><p>أسئلة على الكلمات التي أخطأت فيها أو لم تثبت بعد${ncWeakSkill()?'، وتمارين على أضعف مهارة عندك':''}.</p></div>${nextBtn('هيا ←')}`;
       $('#ncN').onclick=()=>runQs(wq,()=>{ const p=curP(); p.ncWK=todayN(); persist(); next(); },'pre'); return; }
@@ -3064,10 +3064,13 @@ function ncPage(i){
 /* ============ الإتاحة للمستخدمين + القياس ============ */
 function ncCan(){ return true; }
 /* ============ الجسر: المنهج الجديد هو منهج التطبيق ============ */
-function ncSyncOld(){ try{ const F=ncFlat(), D=ncDone(), p=curP(), by={}; F.forEach((l,i)=>{ (by[l.ui]=by[l.ui]||[]).push(!!D[i]&&(!l.rev||D[i].pass)); }); Object.keys(by).forEach(u=>{ if(by[u].every(Boolean)) p.done[u]=1; }); persist(); }catch(e){} }
-function ncMigrate(){ const p=curP(); if(p.ncMig) return; p.done={}; p.parts={}; p.resume=null; p.srs={}; p.wrong={}; p.exams={}; p.ncMig=1; p.ncAskPl=1; try{ useProfile(STATE.active); }catch(e){} ncSyncOld(); persist(); }
-function ncPlace(u){ const F=ncFlat(), D=ncDone(), M=ncM(), C=ncClock(); F.forEach((l,i)=>{ if(l.ui>=u||D[i]) return; D[i]=(l.rev||l.all)?{pass:true,score:80,t:Date.now(),placed:1}:{s:1,t:Date.now(),placed:1}; l.items.forEach(it=>{ if(!M[it.p]) M[it.p]={st:2,due:C,ls:Date.now()}; }); }); curP().ncAskPl=0; ncSyncOld(); persist(); }
-lessonPage=function(n){ ncMigrate(); const F=ncFlat(), D=ncDone(); let i=F.findIndex((l,j)=>l.ui===n&&(!D[j]||(l.rev&&!D[j].pass))); if(i<0) i=F.findIndex(l=>l.ui===n); ncPage(Math.max(0,i)); };
+/* ✅ الوحدات المكتملة تُحسب مباشرة من دروس المنهج (لا تُخزَّن نسخة منها) */
+const _NCU=new WeakMap();
+function ncUnitsOf(p){ if(!p) return {}; const D=p.newc2||{}, F=ncFlat(), sig=F.length+'|'+Object.keys(D).map(k=>k+(D[k]&&D[k].pass?'p':'')).join(','), c=_NCU.get(p); if(c&&c.s===sig) return c.v;
+  const by={}, out={}; F.forEach((l,i)=>{ (by[l.ui]=by[l.ui]||[]).push(!!D[i]&&(!l.rev||D[i].pass)); }); Object.keys(by).forEach(u=>{ if(by[u].every(Boolean)) out[u]=1; }); _NCU.set(p,{s:sig,v:out}); return out; }
+function ncMigrate(){ const p=curP(); if(p.ncMig) return; p.done={}; p.parts={}; p.resume=null; p.srs={}; p.wrong={}; p.exams={}; p.ncMig=1; p.ncAskPl=1; try{ useProfile(STATE.active); }catch(e){} persist(); }
+function ncPlace(u){ const F=ncFlat(), D=ncDone(), M=ncM(), C=ncClock(); F.forEach((l,i)=>{ if(l.ui>=u||D[i]) return; D[i]=(l.rev||l.all)?{pass:true,score:80,t:Date.now(),placed:1}:{s:1,t:Date.now(),placed:1}; l.items.forEach(it=>{ if(!M[it.p]) M[it.p]={st:2,due:C,ls:Date.now()}; }); }); curP().ncAskPl=0; persist(); }
+window.lessonPage=function(n){ ncMigrate(); const F=ncFlat(), D=ncDone(); let i=F.findIndex((l,j)=>l.ui===n&&(!D[j]||(l.rev&&!D[j].pass))); if(i<0) i=F.findIndex(l=>l.ui===n); ncPage(Math.max(0,i)); };
 function ncUid(){ try{ let u=localStorage.getItem('ptNcUid'); if(!u){ u='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); localStorage.setItem('ptNcUid',u); } return u; }catch(e){ return 'u0'; } }
 function ncCheckAccess(){ try{ if(!msgUrl()) return; const a=(typeof accGet==='function'&&accGet())||{}; accPost({op:'ncon',e:a.e||''}).then(r=>{ if(!r||!r.ok) return; localStorage.setItem('ptBugOn',r.on?'1':'0'); if(typeof bugSync==='function') bugSync(); }).catch(()=>{}); }catch(e){} }
 function ncT(){ try{ return JSON.parse(localStorage.getItem('ptNcT')||'null')||{s:{},f:{},sec:{},b:{},w:{},q:{},n:0}; }catch(e){ return {s:{},f:{},sec:{},b:{},w:{},q:{},n:0}; } }
@@ -3131,6 +3134,5 @@ function ncAdmin(){
     if(h==='#newc'||h==='#newc-p'||h==='#newc-w'||h==='#newc-k'||(m=/^#newc-(\d+)$/.exec(h))){ if(!ncCan()){ go('home'); return true; } if(h==='#newc-p') ncPractice(); else if(h==='#newc-k') ncPractice('weak'); else if(h==='#newc-w') ncWords(); else if(m) ncPage(+m[1]); else ncList(); return true; }
     return prev(h); };
   try{ if(trOwnerSafe()&&!TOOLS.some(t=>t[0]==='ncadm')) TOOLS.unshift(['ncadm','📊','تقرير المتدربين وزر المشاكل','للمدير: احتياجات المتدربين، وأصعب الكلمات، ومن يرى زر 🐞']); }catch(e){}
-  const hp=homePage; homePage=function(){ hp.apply(this,arguments); try{ const c0=$('#contBtn'), th=(typeof famHomeCard==='function'?famHomeCard():'')||(typeof podHomeCard==='function'?podHomeCard():'')||(typeof cultHomeCard==='function'?cultHomeCard():'')||(typeof trapHomeCard==='function'?trapHomeCard():'')||(typeof slangHomeCard==='function'?slangHomeCard():''); if(c0&&th&&!document.getElementById('trHome')&&!document.getElementById('slHome')&&!document.getElementById('cuHome')&&!document.getElementById('faHome')&&!document.getElementById('pdHome')){ c0.insertAdjacentHTML('afterend',th); const sn=$('#trSn'); if(sn) sn.onclick=()=>{ curP().trapSnooze=Date.now()+3*864e5; persist(); $('#trHome').remove(); }; const ss=$('#slSn'); if(ss) ss.onclick=()=>{ curP().slSnooze=Date.now()+3*864e5; persist(); $('#slHome').remove(); }; } }catch(e){} try{ ncMigrate(); const p=curP(); if(p.ncAskPl&&Object.values(ncDone()).some(r=>r&&!r.placed)){ p.ncAskPl=0; persist(); } /* بدأ يدرس فعلًا → لا نسأله مرة أخرى */ if(p.ncAskPl&&!document.getElementById('ncPl')){ const c=$('#contBtn'); if(c) c.insertAdjacentHTML('beforebegin',`<div class="card ncnew" id="ncPl"><b>🎯 حدّد مستواك قبل أن تبدأ</b><div class="small">جدّدنا الدروس بالكامل. إن كنت تعرف شيئًا من البرتغالية، فاختبار قصير (24 سؤالًا) يفتح لك الوحدات المناسبة حتى لا تبدأ من الصفر.</div><div class="row2" style="margin-top:8px"><button class="btn" id="ncPlGo">ابدأ اختبار المستوى</button><button class="btn sec" id="ncPlNo">أبدأ من الأول</button></div></div>`); $('#ncPlGo').onclick=()=>go('placement'); $('#ncPlNo').onclick=()=>{ p.ncAskPl=0; persist(); homePage(); }; } }catch(e){} };
   setTimeout(()=>{ ncCheckAccess(); ncFlush(); },4000);
 })();

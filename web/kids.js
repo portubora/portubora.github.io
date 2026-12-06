@@ -100,12 +100,15 @@ function kidShell(title,html,back){ document.body.classList.add('kidmode'); try{
 /* الخروج للكبار: ضغط مستمر 3 ثوانٍ على الببغاء لورو ثم زر تأكيد — بلا رقم سري حتى لا يُنسى */
 /* 🔒 بوابة الوالدين: زر واضح ← يكتب الوالد اسمه (اسم ملف الكبار) أو إيميل الحساب */
 function kidGateNorm(x){ return String(x||'').trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' '); }
-function kidGateOk(v){ const t=kidGateNorm(v); if(t.length<2) return false; try{ const a=(typeof accGet==='function'&&accGet())||{}; if(a.e&&kidGateNorm(a.e)===t) return true; }catch(e){}
-  return Object.values(STATE.profiles||{}).some(pr=>pr&&!kidIs(pr)&&pr.name&&kidGateNorm(pr.name)===t); }
+function kidGateOk(v,pw){ let a={}; try{ a=(typeof accGet==='function'&&accGet())||{}; }catch(e){}
+  if(pw){ try{ return !!(a.e&&a.pk&&String(v||'').length>0&&accPK(a.e,String(v))===a.pk); }catch(e){ return false; } }
+  const t=kidGateNorm(v); if(t.length<2||t==='انا') return false; if(a.e&&kidGateNorm(a.e)===t) return true; if(a.n&&kidGateNorm(a.n)===t) return true;
+  return Object.values(STATE.profiles||{}).some(pr=>pr&&!kidIs(pr)&&pr.name&&kidGateNorm(pr.name)!=='انا'&&kidGateNorm(pr.name)===t); }
 function kidExit(){ if(document.getElementById('kdGate')) return; const m=document.createElement('div'); m.className='modal'; m.id='kdGate'; m.style.zIndex=100006;
-  m.innerHTML=`<div class="mbox center"><div style="font-size:40px">👨‍👩‍👧</div><b>الخروج إلى حساب الكبار</b><p class="small" style="margin:6px 0">اكتب اسمك أو إيميل الحساب.</p><input class="wi" id="kdGIn" autocomplete="off" style="width:100%;text-align:center"><div class="small" id="kdGM" style="color:var(--red);min-height:18px;margin-top:4px"></div><div class="row2"><button class="btn" id="kdGOk">خروج</button><button class="btn sec" id="kdGNo">إلغاء</button></div></div>`;
+  m.innerHTML=`<div class="mbox center"><div style="font-size:40px">👨‍👩‍👧</div><b>الخروج إلى حساب الكبار</b><p class="small" id="kdGT" style="margin:6px 0">اكتب اسمك كما سجّلته في الحساب، أو إيميل الحساب.</p><input class="wi" id="kdGIn" autocomplete="off" style="width:100%;text-align:center"><div class="small" id="kdGM" style="color:var(--red);min-height:18px;margin-top:4px"></div><div class="row2"><button class="btn" id="kdGOk">خروج</button><button class="btn sec" id="kdGNo">إلغاء</button></div><button class="link" id="kdGPw" style="display:block;margin:10px auto 0">نسيت الاسم؟ استخدم كلمة سر الحساب</button></div>`;
   document.body.appendChild(m); const inp=m.querySelector('#kdGIn'); setTimeout(()=>inp.focus(),100); m.querySelector('#kdGNo').onclick=()=>m.remove();
-  const ok=()=>{ if(kidGateOk(inp.value)){ m.remove(); kidExitDo(); } else { m.querySelector('#kdGM').textContent='غير صحيح، حاول مرة أخرى.'; inp.select(); } };
+  let pwm=false; m.querySelector('#kdGPw').onclick=()=>{ pwm=true; inp.value=''; inp.type='password'; inp.setAttribute('dir','ltr'); m.querySelector('#kdGT').textContent='اكتب كلمة سر الحساب. إن نسيتها فاستخدم «نسيت كلمة السر» في شاشة الدخول.'; m.querySelector('#kdGPw').remove(); m.querySelector('#kdGM').textContent=''; inp.focus(); };
+  const ok=()=>{ if(kidGateOk(inp.value,pwm)){ m.remove(); kidExitDo(); } else { m.querySelector('#kdGM').textContent='غير صحيح، حاول مرة أخرى.'; inp.select(); } };
   m.querySelector('#kdGOk').onclick=ok; inp.onkeydown=e=>{ if(e.key==='Enter') ok(); }; }
 function kidExitDo(){ const p=curP();
   document.body.classList.remove('kidmode'); const par=p.kid.parent&&STATE.profiles[p.kid.parent]&&!kidIs(STATE.profiles[p.kid.parent])?p.kid.parent:Object.keys(STATE.profiles).find(k=>!kidIs(STATE.profiles[k]));

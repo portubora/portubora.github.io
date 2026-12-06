@@ -41,9 +41,9 @@
     ND=out; return ND; }
   const lev=(a,b)=>typeof q2Lev==='function'?q2Lev(a,b):(a===b?0:9);
   /* فتح الدرس من نتيجة البحث بنفس قواعد صفحة الدروس */
-  window.pbOpenLesson=function(n){ const F=ncFlat(); let lim=Infinity; try{ lim=ncOpenIdx(F); }catch(e){} if(n>lim&&!(typeof trOwnerSafe==='function'&&trOwnerSafe())){ toastMini('🔒 يُفتح بعد اجتياز الامتحان السابق'); return; } go('newc-'+n); };
+  window.pbOpenLesson=function(n){ const F=ncFlat(); let lim=Infinity; try{ lim=ncOpenIdx(F); }catch(e){} if(n>lim&&!(typeof ownerBypass==='function'&&ownerBypass())){ toastMini('🔒 يُفتح بعد اجتياز الامتحان السابق'); return; } go('newc-'+n); };
   /* محرك البحث المشترك: القاموس وصفحة كلمات الدروس — onlyWords: كلمات الدروس فقط */
-  window.pbSearchBind=function(inp,out,onlyWords,emptyHtml){ const D0=build(), D=onlyWords?D0.filter(e=>e.kind==='w'):D0;
+  window.pbSearchBind=function(inp,out,onlyWords,emptyHtml){ const D0=build(); let D=D0; if(onlyWords){ const own=(()=>{ try{ return (typeof ownerBypass==='function'&&ownerBypass()); }catch(e){ return false; } })(), DN=ncDone(); D=D0.filter(e=>e.kind==='w'&&(own||(e.i>=0&&DN[e.i]))); }
     const row=e=>`<div class="w"><button class="say" data-say="${esc(e.p)}">🔊</button><div class="txt"><div class="p pt" dir="ltr">${esc(e.p)}</div>${e.r?`<div class="r">${esc(e.r)}</div>`:''}<div class="m">${esc(e.m)}</div>${e.i>=0?`<a href="javascript:void 0" class="link small" data-ol="${e.i}" style="display:inline-block;margin-top:4px">📍 الدرس ${e.i+1}: ${esc(e.t)} ←</a>`:''}</div></div>`;
     const run=()=>{ const q=inp.value.trim(); if(q.length<2){ out.innerHTML=emptyHtml||''; if(typeof out.__bindEmpty==='function') out.__bindEmpty(); return; } const qp=normPt(q), qa=normAr(q), ar=/[؀-ۿ]/.test(q);
       const qs0=qp.replace(/\s+/g,''); let res=D.filter(e=>ar?e.nm.includes(qa):(e.np.includes(qp)||(qs0.length>=3&&e.np.replace(/\s+/g,'').includes(qs0)))); /* «ovovo» تجد «o vovô» */
@@ -66,6 +66,6 @@
     pbSearchBind($('#dIn'),$('#dOut'),false); };
   /* 💪 قوّة كلماتي: بحث في كل كلمات الدروس فوق القائمة */
   const oW=window.ncWords; window.ncWords=function(){ oW.apply(this,arguments); try{ const card=document.querySelector('#view .card, .page .card')||document.querySelector('.card'); if(!card) return;
-      const w=document.createElement('div'); w.innerHTML='<input class="wi" id="wsIn" dir="auto" placeholder="🔎 ابحث في كلمات الدروس كلها (عربي أو برتغالي)…" style="margin:6px 0"><div id="wsOut" class="words"></div>'; card.parentNode.insertBefore(w,card);
+      const w=document.createElement('div'); w.innerHTML='<input class="wi" id="wsIn" dir="auto" placeholder="🔎 ابحث في كلماتك (عربي أو برتغالي)…" style="margin:6px 0"><div id="wsOut" class="words"></div>'; card.parentNode.insertBefore(w,card);
       const out=w.querySelector('#wsOut'), inp=w.querySelector('#wsIn'); inp.addEventListener('input',()=>{ card.style.display=inp.value.trim().length>=2?'none':''; }); pbSearchBind(inp,out,true); }catch(e){} };
 })();

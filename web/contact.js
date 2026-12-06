@@ -6,7 +6,7 @@ function pbSupBarSync(){ try{ const lk=document.querySelector('#trLock,#acForm,#
     b.innerHTML='<button class="btn sec" style="flex:1" id="pbSbS">🎧 الدعم والمساعدة</button><button class="btn sec" style="flex:1" id="pbSbM">📬 رسائلي</button>';
     document.body.appendChild(b); b.querySelector('#pbSbS').onclick=()=>{ try{ contactBox({k:'acc'}); }catch(e){} }; b.querySelector('#pbSbM').onclick=()=>{ try{ pbMyMsgsModal(); }catch(e){} };
   }catch(e){} }
-new MutationObserver(()=>pbSupBarSync()).observe(document.documentElement,{childList:true,subtree:false}); setInterval(pbSupBarSync,1500);
+new MutationObserver(()=>pbSupBarSync()).observe(document.documentElement,{childList:true,subtree:false}); setInterval(()=>{ if(!document.hidden) pbSupBarSync(); },1500);
 document.addEventListener('DOMContentLoaded',()=>{ try{ new MutationObserver(()=>pbSupBarSync()).observe(document.body,{childList:true}); }catch(e){} pbSupBarSync(); });
 
 /* استبدال أزرار الواتساب برسائل داخل التطبيق */
@@ -17,7 +17,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closes
   else if(t.id==='trWa'){ let dev=''; try{ dev=trState().dev||''; }catch(x){} contactBox({k:'acc',topic:'act',dev,t:'أريد تفعيل PortuBora.'}); }
 },true);
 (function(){ const fix=()=>{ document.querySelectorAll('#trWa').forEach(b=>{ if(!b.dataset.pbf){ b.dataset.pbf=1; b.textContent='🎧 اطلب التفعيل من PortuBora'; } }); document.querySelectorAll('#acWa').forEach(b=>{ if(!b.dataset.pbf){ b.dataset.pbf=1; b.textContent='🎧 راسل PortuBora'; } }); document.querySelectorAll('#fgWa').forEach(b=>{ if(!b.dataset.pbf){ b.dataset.pbf=1; b.textContent='لم يصلك؟ راسل PortuBora'; } }); };
-  setInterval(fix,700); })();
+  setInterval(()=>{ if(!document.hidden) fix(); },700); })();
 
 /* 🔒 النسخ الاحتياطي والاسترجاع للمشتركين فقط (الحساب التجريبي لا يحفظ ولا يسترجع) */
 function pbPaid(){ try{ if(typeof trOwnerSafe==='function'&&trOwnerSafe()) return true; const a=accGet(); if(!a||!a.srv) return true; return a.st!=='trial'; }catch(e){ return true; } }

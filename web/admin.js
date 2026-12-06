@@ -1,12 +1,12 @@
 /* 🔐 لوحة الإدارة: قائمة جانبية قابلة للإخفاء + كل قسم في صفحة مستقلة */
-const ADM_SECS=[['users','👥','المستخدمون'],['corner','💬','ركن المتعلمين'],['msgs','📣','الرسائل'],['dlg','🎭','الحوارات'],['ai','🤖','المعلم الذكي'],['codes','🔑','أكواد التفعيل'],['setup','⚙️','التجهيز'],['notif','🔔','الإشعارات'],['sec','🔐','الأمان'],['other','📦','أخرى']];
+const ADM_SECS=[['users','👥','المستخدمون'],['corner','💬','ركن المتعلمين'],['tr','🔤','بلاغات الترجمة'],['msgs','📣','الرسائل'],['dlg','🎭','الحوارات'],['ai','🤖','المعلم الذكي'],['codes','🔑','أكواد التفعيل'],['setup','⚙️','التجهيز'],['notif','🔔','الإشعارات'],['sec','🔐','الأمان'],['other','📦','أخرى']];
 function admSecOf(el){ const t=(el.querySelector('b,summary')||el).textContent||'';
   if(/المستخدمون/.test(t)) return 'users'; if(/رسالة|الرسائل/.test(t)) return 'msgs'; if(/حوار/.test(t)) return 'dlg';
   if(/Gemini|المعلم|استهلاك/.test(t)) return 'ai'; if(/كود تفعيل/.test(t)) return 'codes'; if(/التجهيز/.test(t)) return 'setup'; return 'other'; }
 function adminLayout(){
   if(!(IS_APP&&pbAdminOpen())) return; const view=$('#view'); if(!view||view.querySelector('.admwrap')) return;
   const kids=[...view.children], groups={}; kids.forEach(el=>{ if(el.matches('button')&&/المستخدمون/.test(el.textContent)){ el.remove(); return; } const s=admSecOf(el); (groups[s]=groups[s]||[]).push(el); });
-  const secs=ADM_SECS.filter(([k])=>k==='users'||k==='corner'||k==='sec'||k==='notif'||groups[k]);
+  const secs=ADM_SECS.filter(([k])=>k==='users'||k==='corner'||k==='tr'||k==='sec'||k==='notif'||groups[k]);
   let cur=sessionStorage.getItem('ptAdmSec')||'users'; if(!secs.find(s=>s[0]===cur)) cur='users';
   const wrap=document.createElement('div'); wrap.className='admwrap';
   wrap.innerHTML=`<div class="admbar"><button class="admham" id="admHam">☰</button><b id="admTitle"></b></div><div class="admpanel" id="admPanel"></div>
@@ -18,7 +18,7 @@ function adminLayout(){
   const show=k=>{ cur=k; sessionStorage.setItem('ptAdmSec',k); const s=secs.find(x=>x[0]===k); wrap.querySelector('#admTitle').textContent=s[1]+' '+s[2];
     wrap.querySelectorAll('.admit').forEach(b=>b.classList.toggle('on',b.dataset.sec===k));
     [...panel.children].forEach(el=>keep.appendChild(el)); panel.innerHTML='';
-    if(k==='users'||k==='corner'||k==='sec'||k==='notif'){ const b=document.createElement('div'); panel.appendChild(b); ({users:usersRender,corner:cornerAdmin,sec:secRender,notif:nqAdmin})[k](b); } else (groups[k]||[]).forEach(el=>panel.appendChild(el));
+    if(k==='users'||k==='corner'||k==='tr'||k==='sec'||k==='notif'){ const b=document.createElement('div'); panel.appendChild(b); ({users:usersRender,corner:cornerAdmin,tr:trRender,sec:secRender,notif:nqAdmin})[k](b); } else (groups[k]||[]).forEach(el=>panel.appendChild(el));
     open(false); window.scrollTo(0,0); };
   wrap.querySelector('#admHam').onclick=()=>open(true); wrap.querySelector('#admClose').onclick=()=>open(false); wrap.querySelector('#admShade').onclick=()=>open(false);
   wrap.querySelectorAll('.admit').forEach(b=>b.onclick=()=>show(b.dataset.sec));
@@ -38,7 +38,7 @@ function usersRender(box){
     const top=U.slice().sort((a,b)=>((b.prog||{}).x||0)-((a.prog||{}).x||0)).slice(0,5).filter(u=>(u.prog||{}).x);
     const PW=(r.pwr||[]).sort((a,b)=>b.ts-a.ts);
     const MS=r.mail||null, mailCard=MS?`<div class="card" style="${MS.err&&Date.now()-MS.errAt<3*864e5?'border:2px solid #C2410C':''}"><b>📧 إيميلات التأكيد</b><div class="small">الباقي اليوم: <b>${MS.left<0?'—':MS.left}</b> إيميل${MS.err&&MS.errAt&&Date.now()-MS.errAt<3*864e5?`<br>آخر خطأ في الإرسال${MS.errAt?' ('+new Date(MS.errAt).toLocaleString('ar-EG')+')':''}: <bdi dir="ltr" style="color:#C2410C">${esc(MS.err.slice(0,160))}</bdi>`:'<br>لا أخطاء في الإرسال ✅'}</div><div class="small" style="margin-top:4px">إن لم يصل الإيميل لمتعلم: افتح حسابه ← «📧 تأكيد البريد يدويًا».</div></div>`:'';
-    box.innerHTML=`${mailCard}${PW.length?`<div class="card" style="border:2px solid #f5b400"><b>🔑 طلبات نسيان كلمة السر (${PW.length})</b><div class="small">افتح المستخدم من القائمة ← «كلمة سر مؤقتة»، وأرسلها له على واتساب.</div>${PW.map(x=>`<div class="rowsb" style="margin-top:6px"><span dir="ltr">${esc(x.e)}${x.wa?' · '+esc(x.wa):''}</span><span>${x.wa?`<a class="link" href="https://wa.me/${esc(String(x.wa).replace(/[^0-9]/g,''))}" target="_blank">💬</a> `:''}<button class="link" data-pwd="${esc(x.e)}">✅ تم</button></span></div>`).join('')}</div>`:''}<div class="ustats">${C.map(([i,v,t])=>`<div><b>${v}</b><span>${i} ${t}</span></div>`).join('')}</div>
+    box.innerHTML=`${mailCard}${PW.length?`<div class="card" style="border:2px solid #f5b400"><b>🔑 طلبات نسيان كلمة السر (${PW.length})</b><div class="small">افتح المستخدم من القائمة ← «كلمة سر مؤقتة»، فتُرسل إلى بريده تلقائيًا.</div>${PW.map(x=>`<div class="rowsb" style="margin-top:6px"><span dir="ltr">${esc(x.e)}</span><span><button class="link" data-pwd="${esc(x.e)}">✅ تم</button></span></div>`).join('')}</div>`:''}<div class="ustats">${C.map(([i,v,t])=>`<div><b>${v}</b><span>${i} ${t}</span></div>`).join('')}</div>
     ${top.length?`<div class="card"><b>🏆 الأكثر تفاعلًا</b>${top.map((u,i)=>`<div class="utop"><span>${['🥇','🥈','🥉','4','5'][i]}</span><b>${esc(u.n||u.e)}</b><small>⭐ ${(u.prog||{}).x||0} · 📚 ${(u.prog||{}).d||0} · 🔥 ${(u.prog||{}).s||0}</small></div>`).join('')}</div>`:''}
     <input class="inp" id="uQ" placeholder="🔍 ابحث بالاسم أو الإيميل" style="width:100%;margin:6px 0">
     <div id="uF" class="ncchips"></div><div id="uL"></div>`;
@@ -59,20 +59,22 @@ function usersRender(box){
 }
 function userSheet(u,reload){
   const m=document.createElement('div'); m.className='modal'; const fr=u.st==='frozen';
-  const A=[...(u.lic>Date.now()?[['lic','🔑','فعّله حتى '+new Date(u.lic).toLocaleDateString('ar-EG')+' (مدة كوده القديم)']]:[]),...(u.v===0?[['verify','📧','تأكيد البريد يدويًا']]:[]),['days','✅','تفعيل لمدة…'],['extend','➕','تمديد المدة…'],['open','♾️','تفعيل مفتوح'],['freeze',fr?'▶️':'❄️',fr?'فك التجميد':'تجميد'],['cancel','⛔','إلغاء الحساب'],['tmp','🔑','كلمة سر مؤقتة']];
-  m.innerHTML=`<div class="mbox"><b>${esc(u.n||'')}</b><div class="small" dir="ltr">${esc(u.e)}</div><div class="usheet">${A.map(([k,i,t])=>`<button class="btn ${k==='cancel'?'sec':'sec'} wide" data-a="${k}">${i} ${t}</button>`).join('')}${u.wa?`<button class="btn wide" data-w>💬 واتساب ${esc(u.wa)}</button>`:''}</div><button class="link" data-x style="display:block;margin:8px auto 0">إغلاق</button></div>`;
+  const A=[...(u.lic>Date.now()?[['lic','🔑','فعّله حتى '+new Date(u.lic).toLocaleDateString('ar-EG')+' (مدة كوده القديم)']]:[]),...(u.v===0?[['verify','📧','تأكيد البريد يدويًا']]:[]),['days','✅','تفعيل لمدة…'],['extend','➕','تمديد المدة…'],['open','♾️','تفعيل مفتوح'],['freeze',fr?'▶️':'❄️',fr?'فك التجميد':'تجميد'],['cancel','⛔','إلغاء الحساب'],['tmp','🔑','كلمة سر مؤقتة'],...((typeof PB_OWNER_EMAILS!=='undefined'&&PB_OWNER_EMAILS.indexOf(String(u.e).toLowerCase())>=0)?[]:[['del','🗑️','حذف الحساب نهائيًا']])];
+  m.innerHTML=`<div class="mbox"><b>${esc(u.n||'')}</b><div class="small" dir="ltr">${esc(u.e)}</div><div class="usheet">${A.map(([k,i,t])=>`<button class="btn ${k==='cancel'?'sec':'sec'} wide" data-a="${k}">${i} ${t}</button>`).join('')}</div><button class="link" data-x style="display:block;margin:8px auto 0">إغلاق</button></div>`;
   document.body.appendChild(m); m.querySelector('[data-x]').onclick=()=>m.remove();
   { const us=m.querySelector('.usheet'), bx=document.createElement('label'); bx.className='ncurow'; bx.innerHTML='<input type="checkbox" id="uBug" disabled> <span>🐞 يظهر له زر «بلّغ عن مشكلة»</span>'; us.prepend(bx);
     adminPost({op:'ncrep'}).then(r=>{ const c=(r&&r.cfg)||{m:'off',l:[]}, L=(c.l||[]).map(x=>String(x).toLowerCase()), cb=bx.querySelector('input'), me=String(u.e).toLowerCase();
       cb.checked=c.m==='all'||(c.m==='list'&&L.includes(me)); cb.disabled=c.m==='all'; if(c.m==='all'){ bx.querySelector('span').textContent+=' (مفعّل للكل)'; }
       cb.onchange=async()=>{ cb.disabled=true; const nl=cb.checked?[...new Set([...L,me])]:L.filter(x=>x!==me), r2=await adminPost({op:'ncset',m:nl.length?'list':'off',l:nl}).catch(()=>({})); cb.disabled=false; toastMini(r2&&r2.ok?'✅ تم':'تعذّر'); }; }).catch(()=>{}); }
-  const w=m.querySelector('[data-w]'); if(w) w.onclick=()=>openExt('https://wa.me/'+u.wa.replace(/\D/g,''));
+  
   m.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{ const a=b.dataset.a; let body={op:'uset',e:u.e,act:a};
     if(a==='days'||a==='extend'){ const v=await askText(a==='days'?'المدة: عدد أيام (مثل 10) أو شهور (مثل 3ش)':'كم تضيف؟ أيام (مثل 7) أو شهور (مثل 2ش)','30'); if(!v) return; const x=/^(\d+)\s*(ش|m)?$/i.exec(v.trim()); if(!x){ toastMini('اكتب رقمًا مثل 10 أو 3ش'); return; } body.days=(+x[1])*(x[2]?30:1); }
     if(a==='freeze'&&fr) body.act='unfreeze';
     if(a==='cancel'){ const ok=await askText('اكتب «نعم» لإلغاء حساب '+u.e,''); if(!ok||!/نعم/.test(ok)) return; }
-    if(a==='tmp'){ const c='abcdefghjkmnpqrstuvwxyz23456789'; let t=''; for(let i=0;i<8;i++) t+=c[Math.floor(Math.random()*c.length)]; const r=await adminPost({op:'utmp',e:u.e,pk:accPK(u.e,t)}); if(!r.ok){ toastMini('تعذّر'); return; }
-      m.querySelector('.usheet').innerHTML=`<div class="center"><div class="small">كلمة السر المؤقتة:</div><div dir="ltr" style="font-size:1.6rem;font-weight:800;margin:6px 0">${t}</div><div class="small">سيُطلب منه تغييرها بعد الدخول.</div>${u.wa?'<button class="btn wide" id="tmW">📤 أرسلها على واتساب</button>':''}</div>`; const tw=m.querySelector('#tmW'); if(tw) tw.onclick=()=>openExt('https://wa.me/'+u.wa.replace(/\D/g,'')+'?text='+encodeURIComponent(`كلمة السر المؤقتة لحسابك في PortuBora:\n${t}\nسجّل الدخول بها ثم غيّرها.`)); return; }
+    if(a==='del'){ const ok=await askText('⚠️ سيُحذف الحساب وتقدّمه في السحابة نهائيًا، ولا يمكن التراجع. وإذا سجّل بالإيميل نفسه بدأ من الصفر.\nاكتب الإيميل للتأكيد: '+u.e,''); if(!ok||String(ok).trim().toLowerCase()!==String(u.e).toLowerCase()){ if(ok!=null) toastMini('لم يُحذف: الإيميل غير مطابق'); return; }
+      m.remove(); const r=await adminPost({op:'udel',e:u.e}).catch(()=>null); toastMini(r&&r.ok?'🗑️ حُذف الحساب نهائيًا':'تعذّر الحذف'+(r&&r.err==='owner'?': لا يمكن حذف حساب الإدارة':'')); if(r&&r.ok) try{ reload(); }catch(e){} return; }
+    if(a==='tmp'){ const c='abcdefghjkmnpqrstuvwxyz23456789'; let t=''; for(let i=0;i<8;i++) t+=c[Math.floor(Math.random()*c.length)]; const r=await adminPost({op:'utmp',e:u.e,pk:accPK(u.e,t),t}); if(!r.ok){ toastMini('تعذّر'); return; }
+      m.querySelector('.usheet').innerHTML=`<div class="center"><div class="small">كلمة السر المؤقتة:</div><div dir="ltr" style="font-size:1.6rem;font-weight:800;margin:6px 0">${t}</div><div class="small">سيُطلب منه تغييرها بعد الدخول.</div><div class="small" style="margin-top:6px">${r.mailed?'📧 أُرسلت إلى بريده.':'⚠️ تعذّر إرسالها بالبريد؛ أرسلها له في رسالة دعم.'}</div></div>`; return; }
     b.disabled=true; b.textContent='⏳…'; const r=await adminPost(body).catch(()=>({})); m.remove(); toastMini(r&&r.ok?'✅ تم':'تعذّر'); reload(); });
 }
 { const _ap=adminPage; adminPage=function(){ const r=_ap.apply(this,arguments); try{ adminLayout(); }catch(e){} return r; }; }
@@ -137,3 +139,24 @@ function nqAdmin(box){
     };
     draw(); });
 }
+
+/* 🔤 بلاغات الترجمة: منفصلة عن مشكلات التطبيق — رأي المعلم الذكي اقتراح فقط، والقرار للإدارة */
+function trRender(box){ box.innerHTML='<div class="center small">⏳ جارٍ التحميل…</div>';
+  Promise.all([adminPost({op:'trlist'}).catch(()=>null),adminPost({op:'wfixes'}).catch(()=>null)]).then(([R,W])=>{
+    if(!(R&&R.ok)){ box.innerHTML='<div class="card center small">حدّث كود السيرفر إلى الإصدار 7.0.7 أولًا.</div>'; return; }
+    const P=(R.list||[]).filter(x=>x.st==='new').reverse(), A=((W&&W.list)||[]).filter(x=>x.src==='ai'), V={yes:'✅ المتعلّم محق',part:'🟡 محق جزئيًا',no:'❌ الترجمة الحالية صحيحة'};
+    box.innerHTML=`<div class="why">بلاغات المتعلمين عن ترجمة الكلمات. لا يتغيّر شيء عند المستخدمين إلا بعد قرارك، ويصلهم التصحيح خلال ساعات دون تحديث التطبيق.</div>`
+    +(P.length?P.map(x=>`<div class="card" data-tr="${esc(x.id)}"><div class="rowsb"><b class="pt" dir="ltr" style="font-size:1.15rem">${esc(x.p)}</b><span class="small">${new Date(x.ts).toLocaleDateString('ar-EG')}</span></div>
+      <div class="small">الترجمة الحالية: <b>${esc(x.m)}</b>${x.r?' · '+esc(x.r):''}</div>
+      <div style="margin:6px 0">👤 <b>${esc(x.n||x.e||'متعلم')}:</b> «${esc(x.sug)}»</div>
+      ${x.ai?`<div class="small" style="background:var(--bg);border-radius:10px;padding:8px;line-height:1.8">🤖 <b>${V[x.ai.v]||''}</b><br>${esc(x.ai.why||'')}${x.ai.m?`<br>💡 المقترح: <b>${esc(x.ai.m)}</b>${x.ai.r?' · '+esc(x.ai.r):''}`:''}</div>`:'<div class="small">🤖 لم يتوفر رأي المعلم الذكي لهذا البلاغ.</div>'}
+      <div class="row2" style="margin-top:8px">${x.ai&&x.ai.m?'<button class="btn" data-ta="ok">✅ اعتمد</button>':''}<button class="btn sec" data-ta="edit">✏️ عدّل</button><button class="btn sec" data-ta="no">❌ ارفض</button></div></div>`).join(''):'<div class="card center small">لا توجد بلاغات جديدة.</div>')
+    +(A.length?`<div class="card"><b>🤖 تصحيحات طبّقها المعلم الذكي تلقائيًا في الإصدارات السابقة (${A.length})</b><div class="small">راجعها، وأعد غير الصحيح منها إلى الترجمة الأصلية.</div>${A.map(x=>`<div class="rowsb" style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px"><span><b class="pt" dir="ltr">${esc(x.p)}</b> = ${esc(x.m)}</span><button class="link" data-wd="${esc(x.p)}">↩️ أعدها</button></div>`).join('')}</div>`:'');
+    box.querySelectorAll('[data-ta]').forEach(b=>b.onclick=async()=>{ const c=b.closest('[data-tr]'), id=c.dataset.tr, x=P.find(y=>y.id===id), act=b.dataset.ta; let body={op:'trset',id,act};
+      if(act==='edit'){ const m=await askText('المعنى الصحيح بالعربي',(x.ai&&x.ai.m)||x.m); if(!m) return; const r=await askText('النطق بالحروف العربية',(x.ai&&x.ai.r)||x.r||''); body.m=m; body.r=r||''; }
+      c.querySelectorAll('button').forEach(z=>z.disabled=true); const r=await adminPost(body).catch(()=>null);
+      if(!(r&&r.ok)){ toastMini('تعذّر'); c.querySelectorAll('button').forEach(z=>z.disabled=false); return; }
+      if(r.m) try{ wfxSaveLocal({p:r.p,m:r.m,r:r.r,src:'admin'}); }catch(e){}
+      toastMini(act==='no'?'❌ رُفض البلاغ':'✅ صُحّحت الترجمة لكل المستخدمين'); trRender(box); });
+    box.querySelectorAll('[data-wd]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const r=await adminPost({op:'wfixdel',p:b.dataset.wd}).catch(()=>null); if(!(r&&r.ok)){ toastMini('تعذّر'); b.disabled=false; return; } try{ wfxSaveLocal({p:b.dataset.wd,del:1}); }catch(e){} toastMini('↩️ عادت الترجمة الأصلية'); trRender(box); });
+  }); }

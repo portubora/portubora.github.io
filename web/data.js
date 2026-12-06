@@ -20,8 +20,6 @@ const ALPHA = [
 ];
 const SPELL_WORDS = ["casa","rua","leite","gato","chave","filho","banco","hoje","quero","Brasil","janela","queijo"];
 
-/* المنهج الجديد: كل «يوم» قديم صار وحدة من المنهج الجديد (days_new.js مولّد من newc.js) */
-const DAY0 = window.NEWDAYS[0];
-const DAYS = window.NEWDAYS.slice(1);
+/* ربط القصص بوحدات المنهج */
 (function(){ const S0=window.STORIES||{}, S={}; window.STORIES_ORIG=S0; Object.keys(S0).forEach(k=>{ if(!/^\d+$/.test(k)) S[k]=S0[k]; }); Object.entries(window.NEWSTORYMAP||{}).forEach(([k,u])=>{ if(S0[k]) S[u]=S0[k]; }); window.STORIES=S; })();
-const LAST = DAYS.length;
+const LAST = (window.NEWUNITS[window.NEWUNITS.length-1]||[0,0])[1]; /* آخر وحدة في المنهج الأساسي */

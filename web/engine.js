@@ -1,9 +1,13 @@
-function getDay(n){ return n===0?DAY0:DAYS[n-1]; }
+/* 📚 الوحدة n من المنهج الجديد مباشرة (حيّة: تشمل تصحيحات الترجمة المعتمدة) */
+let _UD=null, _UDF=null;
+function getDay(n){ let F=null; try{ F=ncFlat(); }catch(e){ return {t:'',goal:'',body:[],quiz:[]}; } if(_UDF!==F){ _UDF=F; _UD={}; }
+  if(_UD[n]) return _UD[n]; const L=F.filter(l=>l.ui===n&&!l.rev&&!l.all); const it=L.flatMap(l=>l.items||[]).filter(x=>x&&x.p&&x.m);
+  const d={t:L.length?((L[0].uic?L[0].uic+' ':'')+L[0].unit):'', goal:L.length?'كلمات وجمل: '+L[0].unit:'', body:[['words',it.map(x=>[x.p,x.r||'',x.m])]], quiz:[]}; _UD[n]=d; return d; }
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
 const clean = m => String(m).replace(/\s*\(.*?\)\s*/g,' ').replace(/\s+—.*$/,'').trim();
 /* معنيان يصيران متطابقين بعد حذف الأقواس (شكرًا للرجل/للمرأة) → نُبقي التوضيح */
 let _MK=null; function mKeys(){ if(_MK) return _MK; const by={}, syn={}; _MK={dup:new Set(), syn, ck:{}};
-  try{ (window.NEWDAYS||[]).forEach(d=>(d.body||[]).forEach(([t,c])=>{ if(t==='words') c.forEach(([p,,m])=>{ if(!p||!m) return; const k=clean(m), bp=bare(p); (by[k]=by[k]||new Set()).add(bp); _MK.ck[bp]=k; (syn[m]=syn[m]||new Set()).add(bp); }); })); }catch(e){}
+  try{ (function(){ const o=[]; for(let i=0;i<=LAST;i++) o.push(getDay(i)); return o; })().forEach(d=>(d.body||[]).forEach(([t,c])=>{ if(t==='words') c.forEach(([p,,m])=>{ if(!p||!m) return; const k=clean(m), bp=bare(p); (by[k]=by[k]||new Set()).add(bp); _MK.ck[bp]=k; (syn[m]=syn[m]||new Set()).add(bp); }); })); }catch(e){}
   Object.entries(by).forEach(([k,v])=>{ if(v.size>1) _MK.dup.add(k); }); return _MK; }
 function cleanW(m){ const k=clean(m); return (mKeys().dup.has(k)||/\((للمذكر|للمؤنث|جمع|مفرد|حبة واحدة|رغيف واحد)\)/.test(m))?String(m).replace(/\s+—.*$/,'').trim():k; }
 /* نفس المعنى تمامًا (Me chamo / Meu nome é) → كل منهما إجابة صحيحة عند الكتابة */
@@ -82,7 +86,6 @@ function poolOf(n){
     if(!pt.includes(' / '))qs.push({...base,key:`L${n}d${1000+i}`,write:1,q:'🎧✍️ اسمع الرقم ثم اكتبه بالبرتغالية',say:pt,ans:pt});
   });
   // Keep the targeted grammar assessment discoverable by ALLQ()/weakness review.
-  if(n===8 && typeof taughtConjugationQs==='function') qs.push(...taughtConjugationQs(n,partsOf(n).length));
   getDay(n).quiz.forEach((q,i)=>qs.push({...q, key:`L${n}q${i}`, src:n}));
   storyQs(n).forEach(q=>qs.push(q));
   // Only an explicitly linked individual word may join a lesson; never a saved sentence.
@@ -282,7 +285,7 @@ function lessonQuiz(n){
   const lesson=[...base,...pick(q=>q.order,4),...pick(q=>q.write,6),...pick(q=>q.say,5),...pick(q=>/c\d+$/.test(q.key),4),...pick(q=>q.speak,4),...pick(q=>q.match,3),...pick(q=>/[lf]\d+$/.test(q.key),4),...pick(q=>/[mr]\d+$/.test(q.key),5)];
   // Preserve varied forms of the same word, deduplicate exact questions only.
   const seen=new Set();const unique=lesson.filter(q=>!seen.has(q.key)&&seen.add(q.key));
-  const selected=n===0 && typeof foundationQs==='function'?shuffle([...unique,...foundationQs(1),...foundationQs(2),...foundationQs(3)]):shuffle(unique);
+  const selected=shuffle(unique);
   return selected.slice(0,Math.min(40,Math.max(24,selected.length)));
 }
 /* اختبار متنوع من مجموعة أسئلة: يضمن كل الأنواع */

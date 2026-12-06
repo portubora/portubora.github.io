@@ -181,7 +181,7 @@ function wqWordBox(w){
   m.querySelector('[data-x]').onclick=()=>m.remove(); m.querySelector('.say').onclick=e=>{ e.stopPropagation(); speak(w); };
   const f=m.querySelector('[data-f]'); if(f) f.onclick=()=>{ if(wqForget(d.p)){ sfxOk(); note('✅ أضيفت لـ«راجع أخطائك» وستعود إليك حتى تثبت'); f.disabled=true; } else { saveSentence(d.p,d.m,d.r); note('✅ أضيفت لمراجعتك'); f.disabled=true; } };
   const n=m.querySelector('[data-n]'); if(n) n.onclick=()=>{ n.disabled=true; note('⏳ المعلم يتأكد من الكلمة…'); const ctx=(document.querySelector('.cloze,.pt')||{}).textContent||'';
-    fetch(msgUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'nw',uk:aiUk(),key:aiOwnKey(),uid:lgId(),p:w,l:Math.min(LAST,Math.max(0,maxDone()+1)),ctx})}).then(r=>r.json()).then(r=>{
+    fetch(msgUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(aiAcc({op:'nw',uk:aiUk(),key:aiOwnKey(),uid:lgId(),p:w,l:Math.min(LAST,Math.max(0,maxDone()+1)),ctx}))}).then(r=>r.json()).then(r=>{
       if(!r||!r.ok){ n.disabled=false; note(r&&r.err==='notword'?'المعلم يقول إنها ليست كلمة برتغالية صحيحة.':capFor((r&&r.err)||'network')); return; }
       const x=r.w; saveSentence(x[0],x[2],x[1]); try{ const c=JSON.parse(localStorage.getItem('ptGW')||'{"t":0,"list":[]}'); if(!c.list.find(y=>y[0].toLowerCase()===x[0].toLowerCase())) c.list.push(x); localStorage.setItem('ptGW',JSON.stringify(c)); gwApply(c.list); }catch(e){}
       sfxOk(); m.querySelector('.center').innerHTML=`${esc(x[2])}<div class="small">${esc(x[1])}</div>`; note('✅ أضيفت لكلمات الدرس عند كل المتعلمين، ولمراجعتك أنت'); }).catch(()=>{ n.disabled=false; note(capFor('network')); }); };

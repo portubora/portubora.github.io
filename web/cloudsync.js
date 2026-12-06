@@ -20,7 +20,7 @@ function csUp(){ return +(csGet('ptSyncUp')||0); }
   Storage.prototype.setItem=function(k,v){ if(CS.lock&&this===window.localStorage&&CS_KEYS.indexOf(k)>=0) return; SI.call(this,k,v); if(this===window.localStorage) mark(k); };
   Storage.prototype.removeItem=function(k){ RI.call(this,k); if(this===window.localStorage) mark(k); }; }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&csAcc()&&csMod()>csUp()) csPush(false); });
-async function csPush(force){ const a=csAcc(); if(!a||CS.busy) return null; if(!force&&csMod()<=csUp()) return {ok:true,same:1};
+async function csPush(force){ const a=csAcc(); if(!a||CS.busy) return null; try{ if(typeof ownerBypass==='function'&&ownerBypass()) return {ok:true,same:1}; }catch(e){} /* وضع المعاينة لا يُرفع إلى السحابة */ if(!force&&csMod()<=csUp()) return {ok:true,same:1};
   CS.busy=true; try{ const r=await accPost({op:'csave',e:a.e,pk:a.pk,dev:trDev(),base:+(csGet('ptSyncBase')||0),force:!!force,data:'v2:'+csEnc(csPack(),a)});
     if(r&&r.ok){ csSet('ptSyncUp',String(Date.now())); csSet('ptSyncBase',String(r.ts)); csSet('ptSyncAt',String(r.ts)); }
     else if(r&&r.err==='newer') csOffer(r,true);

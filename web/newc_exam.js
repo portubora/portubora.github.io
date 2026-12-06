@@ -150,6 +150,4 @@ const CB_TRACK=[
     return U; };
   try{ const L=window.NEWLVR; if(L&&!L.some(x=>x[0]===N0)) L.push([N0,N0+CB_TRACK.length-1,'المستوى 5','B2','مسار Celpe-Bras','#C2185B']); }catch(e){}
   try{ const NU=window.NEWUNITS; if(NU&&!NU.some(x=>x[0]===N0)) NU.push([N0,N0+CB_TRACK.length-1,'القسم 24: مسار Celpe-Bras']); }catch(e){}
-  try{ CB_TRACK.forEach(T=>{ const ws=T.ls.filter(l=>!l.rev).flatMap(l=>l.w); const d={t:T.ic+' '+T.u, goal:'كلمات وجمل: '+T.u, body:[['words',ws.map(w=>w.slice())]], quiz:[]};
-    if(window.NEWDAYS) window.NEWDAYS.push(d); if(typeof DAYS!=='undefined') DAYS.push(d); }); }catch(e){}
 })();

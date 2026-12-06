@@ -1,7 +1,10 @@
-/* ✏️ تصحيح ترجمة الكلمات: المالك مباشرة، أو المستخدم يبلّغ → المعلم يراجع → يُطبّق تلقائيًا للجميع
+/* ✏️ تصحيح ترجمة الكلمات: المالك مباشرة، أو المستخدم يبلّغ → رأي المعلم الذكي → قرار الإدارة (بلاغات الترجمة)
    📌 ملاحظاتي: يحفظ المستخدم إجابة المعلم داخل الدرس (شخصي فقط) */
 let WFX={};
-function wfxApply(list){ WFX={}; (list||[]).forEach(x=>{ if(x&&x.p) WFX[x.p]=x; }); try{ for(const k in POOL) delete POOL[k]; }catch(e){} try{ DMAP=null; }catch(e){} }
+/* كلمات المنهج الجديد: تُطبَّق عليها التصحيحات المعتمدة، وتعود للأصل إذا حُذف التصحيح */
+const NC_WREG=[];
+function ncWfxOne(o){ if(!o) return; if(o._m0===undefined){ o._m0=o.m; o._r0=o.r; } const f=WFX[o.p]; o.m=f&&f.m?f.m:o._m0; o.r=f&&f.r?f.r:o._r0; }
+function wfxApply(list){ WFX={}; (list||[]).forEach(x=>{ if(x&&x.p) WFX[x.p]=x; }); try{ NC_WREG.forEach(ncWfxOne); }catch(e){} try{ DICT=null; }catch(e){} try{ _UDF=null; }catch(e){} try{ for(const k in POOL) delete POOL[k]; }catch(e){} try{ DMAP=null; }catch(e){} }
 try{ const c=JSON.parse(localStorage.getItem('ptWFX')||'null'); if(c) wfxApply(c.list); }catch(e){}
 function wfxFix(p,r,m){ const f=WFX[p]; return f?[p,f.r||r,f.m||m]:[p,r,m]; }
 function wfxFetch(force){ const u=msgUrl(); if(!u) return Promise.resolve(); let c=null; try{ c=JSON.parse(localStorage.getItem('ptWFX')||'null'); }catch(e){} if(c&&!force&&Date.now()-c.t<3*36e5) return Promise.resolve();
@@ -9,23 +12,24 @@ function wfxFetch(force){ const u=msgUrl(); if(!u) return Promise.resolve(); let
 function wfxSaveLocal(x){ try{ const c=JSON.parse(localStorage.getItem('ptWFX')||'{"t":0,"list":[]}'); c.list=c.list.filter(y=>y.p!==x.p); if(!x.del) c.list.push(x); localStorage.setItem('ptWFX',JSON.stringify(c)); wfxApply(c.list); }catch(e){} }
 function wfxBox(p,r,m){
   const own=trOwnerSafe(), box=document.createElement('div'); box.className='modal';
-  box.innerHTML=own?`<div class="mbox"><b>✏️ تعديل الترجمة (للجميع)</b><div class="pt" dir="ltr" style="font-size:1.3rem;margin:6px 0">${esc(p)}</div>
+  box.innerHTML=own?`<div class="mbox"><b>🔤 تصحيح الترجمة</b><div class="pt" dir="ltr" style="font-size:1.3rem;margin:6px 0">${esc(p)}</div>
     <label class="small">المعنى بالعربي<input class="inp ar" id="fxM" value="${esc(m)}" style="width:100%"></label><label class="small">النطق بالحروف العربية<input class="inp ar" id="fxR" value="${esc(r)}" style="width:100%"></label>
     <button class="btn wide" id="fxOk" style="margin-top:8px">💾 حفظ للجميع</button>${WFX[p]?'<button class="btn sec wide" id="fxDel" style="margin-top:6px">↩️ رجوع للترجمة الأصلية</button>':''}<button class="btn sec wide" id="fxNo" style="margin-top:6px">إلغاء</button><div class="small center" id="fxMsg"></div></div>`
-   :`<div class="mbox"><b>⚠️ الترجمة فيها خطأ؟</b><div class="pt" dir="ltr" style="font-size:1.3rem;margin:6px 0">${esc(p)}</div><div class="small">الترجمة الحالية: <b>${esc(m)}</b> · ${esc(r)}</div>
-    <textarea class="wi ar" id="fxS" style="height:80px;margin-top:6px" placeholder="ما الخطأ؟ أو ما الترجمة الصحيحة في رأيك؟"></textarea>
-    <button class="btn wide" id="fxOk" style="margin-top:8px">📤 أرسل للمراجعة</button><button class="btn sec wide" id="fxNo" style="margin-top:6px">إلغاء</button><div class="small center" id="fxMsg"></div></div>`;
+   :`<div class="mbox"><b>🔤 تصحيح الترجمة</b><div class="pt" dir="ltr" style="font-size:1.3rem;margin:6px 0">${esc(p)}</div><div class="small">الترجمة الحالية: <b>${esc(m)}</b> · ${esc(r)}</div>
+    <div class="small" style="background:var(--bg);border-radius:10px;padding:8px;margin-top:6px;line-height:1.8">📨 سيُرسل اقتراحك إلى PortuBora لمراجعته أولًا، ولن تتغيّر الترجمة إلا بعد اعتماده.</div>
+    <textarea class="wi ar" id="fxS" style="height:80px;margin-top:6px" placeholder="اكتب الترجمة الصحيحة أو الملاحظة"></textarea>
+    <button class="btn wide" id="fxOk" style="margin-top:8px">📤 أرسل</button><button class="btn sec wide" id="fxNo" style="margin-top:6px">إلغاء</button><div class="small center" id="fxMsg"></div></div>`;
   document.body.appendChild(box); const msg=t=>box.querySelector('#fxMsg').textContent=t, post=b=>fetch(msgUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(x=>x.json());
   box.querySelector('#fxNo').onclick=()=>box.remove();
-  const del=box.querySelector('#fxDel'); if(del) del.onclick=()=>{ msg('⏳…'); adminPost({op:'wfixdel',p}).then(r=>{ if(!r.ok){ msg('حدّث كود الـ Script أولًا.'); return; } wfxSaveLocal({p,del:1}); box.remove(); toastMini('↩️ رجعت للترجمة الأصلية'); refreshView(); }).catch(()=>msg(capFor('network'))); };
+  const del=box.querySelector('#fxDel'); if(del) del.onclick=()=>{ msg('⏳…'); adminPost({op:'wfixdel',p}).then(r=>{ if(!r.ok){ msg('حدّث كود الـ Script أولًا.'); return; } wfxSaveLocal({p,del:1}); box.remove(); toastMini('↩️ عادت الترجمة الأصلية'); refreshView(); }).catch(()=>msg(capFor('network'))); };
   box.querySelector('#fxOk').onclick=()=>{
     if(!msgUrl()){ msg('غير متاح الآن'); return; }
     if(own){ const nm=box.querySelector('#fxM').value.trim(), nr=box.querySelector('#fxR').value.trim(); if(!nm){ msg('اكتب المعنى'); return; } msg('⏳ جارٍ الحفظ…');
       adminPost({op:'wfix',p,m:nm,r:nr}).then(x=>{ if(!x.ok){ msg('حدّث كود الـ Script أولًا.'); return; } wfxSaveLocal({p,m:nm,r:nr,src:'admin'}); box.remove(); toastMini('✅ تم التعديل لكل المستخدمين'); refreshView(); }).catch(()=>msg(capFor('network'))); return; }
-    const s=box.querySelector('#fxS').value.trim(); if(s.length<2){ msg('اكتب الخطأ باختصار'); return; } box.querySelector('#fxOk').disabled=true; msg('⏳ المعلم يراجع الترجمة…');
-    post({op:'wrep',uk:aiUk(),key:aiOwnKey(),uid:lgId(),p,m,r,sug:s}).then(x=>{ if(!x||!x.ok){ box.querySelector('#fxOk').disabled=false; msg(capFor((x&&x.err)||'network')); return; }
-      if(x.fix){ wfxSaveLocal({p,m:x.m,r:x.r,src:'ai'}); box.querySelector('.mbox').innerHTML=`<div class="center"><div class="bigemo">✅</div><b>شكرًا! المعلم صحّح الترجمة للجميع</b><div class="pt" dir="ltr" style="margin-top:6px">${esc(p)}</div><div>${esc(x.m)} · ${esc(x.r||'')}</div><div class="small" style="margin-top:6px">${esc(x.why||'')}</div><button class="btn wide" style="margin-top:10px" onclick="this.closest('.modal').remove();refreshView()">تمام</button></div>`; }
-      else box.querySelector('.mbox').innerHTML=`<div class="center"><div class="bigemo">🤔</div><b>المعلم يرى أن الترجمة الحالية صحيحة</b><div class="small" style="margin-top:6px">${esc(x.why||'')}</div><button class="btn wide" style="margin-top:10px" onclick="this.closest('.modal').remove()">تمام</button></div>`; }).catch(()=>{ box.querySelector('#fxOk').disabled=false; msg(capFor('network')); }); };
+    const s=box.querySelector('#fxS').value.trim(); if(s.length<2){ msg('اكتب الخطأ باختصار'); return; } box.querySelector('#fxOk').disabled=true; msg('⏳ جارٍ الإرسال…');
+    let nm=''; try{ const a=accGet(); nm=(a&&a.n)||''; }catch(e){}
+    post(aiAcc({op:'wrep',uk:aiUk(),key:aiOwnKey(),uid:lgId(),p,m,r,sug:s,n:nm})).then(x=>{ if(!x||!x.ok){ box.querySelector('#fxOk').disabled=false; msg(capFor((x&&x.err)||'network')); return; }
+      box.querySelector('.mbox').innerHTML=`<div class="center"><div class="bigemo">✅</div><b>وصل بلاغك إلى PortuBora. شكرًا لك!</b><div class="small" style="margin-top:6px">سنراجع الترجمة، وإذا صُحّحت ستظهر لك تلقائيًا.</div><button class="btn wide" style="margin-top:10px" id="fxNo2">حسنًا</button></div>`; const c=box.querySelector('#fxNo2'); if(c) c.onclick=()=>box.remove(); }).catch(()=>{ box.querySelector('#fxOk').disabled=false; msg(capFor('network')); }); };
 }
 /* المدير = مفتاح الإدارة على هذا الجهاز + الحساب المسجّل هو نفس حساب المدير الذي فتح اللوحة به (ptAdminFor) */
 const PB_OWNER_EMAILS=['portubora@gmail.com','engnooor@gmail.com'];
@@ -33,13 +37,36 @@ function pbAccEmail(){ try{ const a=typeof accGet==='function'&&accGet(); return
 function trOwnerSafe(){ try{ if(typeof adminGet!=='function'||!adminGet('ptAdminKey','')) return false; return PB_OWNER_EMAILS.includes(pbAccEmail()); }catch(e){ return false; } } /* الإدارة لحسابات المدير فقط، حتى لو بقي المفتاح على جهاز آخر */
 /* المدير له وضعان: 🎓 متعلم (افتراضي: أقفال وتقدّم حقيقي) و 🔓 معاينة (كل شيء مفتوح) */
 function ownerBypass(){ try{ return trOwnerSafe()&&localStorage.getItem('ptPreview')!=='0'; }catch(e){ return false; } }
-function ownerModeToggle(){ try{ localStorage.setItem('ptPreview',ownerBypass()?'0':'1'); }catch(e){} try{ toast(ownerBypass()?'🔓 وضع المعاينة: كل شيء مفتوح':'🎓 وضع المتعلم: تقدّمك الحقيقي'); }catch(e){} refreshView(); }
+/* 🔓 وضع المعاينة لا يسجّل تقدّم الدروس فقط: عند الرجوع إلى وضع المتعلم يعود تقدّم الدروس كما كان، ويبقى غيره (الملاحظات، الإعدادات…) كما هو */
+const PV_KEYS=['newc2','ncM','ncClock','ncStars','ncSk','ncLog','ncDay','ncDP','ncWK','ncPop','ncSt','ncCyc','ncPlanD','done','wrong','srs','stats','days','xp','perfect'];
+function pvSnapEnsure(){ try{ if(ownerBypass()&&!localStorage.getItem('ptStatePv')){ const s=localStorage.getItem('ptState'); if(s) localStorage.setItem('ptStatePv',s); } }catch(e){} }
+function ownerModeToggle(){
+  if(!ownerBypass()){ try{ persist(); const s=localStorage.getItem('ptState'); if(s) localStorage.setItem('ptStatePv',s); localStorage.setItem('ptPreview','1'); }catch(e){} try{ toast('🔓 وضع المعاينة: كل شيء مفتوح، ولا يُسجَّل فيه تقدّم الدروس'); }catch(e){} refreshView(); return; }
+  let s=null; try{ s=localStorage.getItem('ptStatePv'); localStorage.setItem('ptPreview','0'); }catch(e){}
+  if(s){ try{ persist(); }catch(e){} try{ persist=function(){}; window.persist=persist; }catch(e){}
+    try{ const snap=JSON.parse(s), cur=JSON.parse(localStorage.getItem('ptState')||'null'); if(cur&&cur.profiles&&snap&&snap.profiles){ Object.keys(snap.profiles).forEach(id=>{ const a=snap.profiles[id], b=cur.profiles[id]; if(!a||!b) return; PV_KEYS.forEach(k=>{ if(a[k]===undefined) delete b[k]; else b[k]=a[k]; }); }); localStorage.setItem('ptState',JSON.stringify(cur)); } localStorage.removeItem('ptStatePv'); }catch(e){}
+    try{ toast('🎓 وضع المتعلم: عاد تقدّمك الحقيقي في الدروس'); }catch(e){} setTimeout(()=>location.reload(),400); return; }
+  try{ toast('🎓 وضع المتعلم: تقدّمك الحقيقي'); }catch(e){} refreshView(); }
+window.addEventListener('DOMContentLoaded',()=>setTimeout(pvSnapEnsure,300));
 function refreshView(){ try{ window.dispatchEvent(new HashChangeEvent('hashchange')); }catch(e){} }
-document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-fx]'); if(!b) return; e.stopPropagation(); const w=b.closest('.w'); const p=b.dataset.fx; const r=(w&&w.querySelector('.r')||{}).textContent||'', m=(w&&w.querySelector('.m')||{}).textContent||''; wfxBox(p,r,m); },true);
-function wfxBtn(p){ return `<button class="fxb" data-fx="${esc(p)}" title="${trOwnerSafe()?'تعديل الترجمة':'الترجمة خطأ؟'}">${trOwnerSafe()?'✏️':'⚠️'}</button>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-fx]'); if(!b) return; e.stopPropagation(); const w=b.closest('.w'); const p=b.dataset.fx; const r=b.dataset.fr!=null?b.dataset.fr:((w&&w.querySelector('.r')||{}).textContent||''), m=b.dataset.fm!=null?b.dataset.fm:((w&&w.querySelector('.m')||{}).textContent||''); wfxAsk(p,r,m); },true);
+/* 🔤 سؤال تأكيد قبل فتح شاشة التصحيح */
+function wfxAsk(p,r,m){ const q=document.createElement('div'); q.className='modal'; q.style.zIndex=100003;
+  q.innerHTML=`<div class="mbox center"><div style="font-size:34px">🔤</div><b>هل ترغب فعلًا في تصحيح ترجمة «<bdi class="pt" dir="ltr">${esc(p)}</bdi>»؟</b>${m?`<div class="small" style="margin:6px 0">الترجمة الحالية: ${esc(m)}</div>`:''}<div class="row2" style="margin-top:10px"><button class="btn" id="fqY">نعم</button><button class="btn sec" id="fqN">لا</button></div></div>`;
+  document.body.appendChild(q); q.querySelector('#fqN').onclick=()=>q.remove(); q.onclick=e=>{ if(e.target===q) q.remove(); }; q.querySelector('#fqY').onclick=()=>{ q.remove(); wfxExplain(p,r,m); }; }
+/* 🤖 قبل الإرسال: يشرح المعلم الذكي الكلمة أولًا؛ إن لم يقتنع المتعلم يرسل التصحيح. الإدارة تعدّل مباشرة */
+function wfxExplain(p,r,m){ let own=false; try{ own=trOwnerSafe(); }catch(e){} let ai=null; try{ ai=own?null:gemSample(); }catch(e){}
+  if(!ai) return wfxBox(p,r,m);
+  const q=document.createElement('div'); q.className='modal'; q.style.zIndex=100003;
+  q.innerHTML=`<div class="mbox"><b>🤖 قبل الإرسال: رأي المعلم الذكي</b><div class="pt" dir="ltr" style="font-size:1.3rem;margin:6px 0">${esc(p)}</div>${m?`<div class="small">ترجمة التطبيق: <b>${esc(m)}</b>${r?' · '+esc(r):''}</div>`:''}<div class="card" id="fxAi" style="margin:8px 0;line-height:1.9">⏳ المعلم يراجع الكلمة…</div><button class="btn wide" id="fxAy" disabled>✅ فهمت، الترجمة صحيحة</button><button class="btn sec wide" id="fxAn" style="margin-top:6px">✏️ ما زلت أرى خطأ — أرسل التصحيح</button></div>`;
+  document.body.appendChild(q); const go2=()=>{ q.remove(); wfxBox(p,r,m); }; q.querySelector('#fxAn').onclick=go2; q.querySelector('#fxAy').onclick=()=>{ q.remove(); try{ toastMini('👍 شكرًا لك'); }catch(e){} };
+  const pr='A learner of Brazilian Portuguese (Arabic speaker) thinks this app translation may be wrong. Explain to the learner in simple Modern Standard Arabic, in at most 6 short lines: the meaning(s) of the Portuguese item, one short example sentence with its Arabic translation for each common meaning, and then honestly say whether the app translation is correct. If the app translation is wrong or incomplete, say so clearly and give the better translation.\nPortuguese: "'+p+'"\nApp Arabic meaning: "'+m+'"\nApp pronunciation in Arabic letters: "'+r+'"\nPlain text only, no markdown, no asterisks.';
+  Promise.resolve(ai(pr)).then(t=>{ if(!document.body.contains(q)) return; t=String(t||'').replace(/\*\*?/g,'').trim(); if(!t) return go2(); q.querySelector('#fxAi').innerHTML=esc(t).replace(/\n+/g,'<br>'); q.querySelector('#fxAy').disabled=false; })
+    .catch(()=>{ if(document.body.contains(q)) go2(); }); }
+function wfxBtn(p,r,m){ return `<button class="fxb" data-fx="${esc(p)}"${r!=null?` data-fr="${esc(r)}"`:''}${m!=null?` data-fm="${esc(m)}"`:''} title="تصحيح الترجمة" aria-label="تصحيح الترجمة">🔤</button>`; }
 
 /* 📌 ملاحظاتي داخل الدروس (شخصية) */
-function lessonLabel(n,k){ try{ if(k>=100){ const l=(ncUnits()[n]||{ls:[]}).ls[k-100]; if(l) return `الوحدة ${n+1} · ${String(l.t).replace(/<[^>]+>/g,'')}`; } const P=partsOf(n).length; if(k>0&&P>1) return `الوحدة ${n+1} · ${String(lname(n,k)).replace(/<[^>]+>/g,'')}`; return `الوحدة ${n+1} · ${String(getDay(n).t).replace(/<[^>]+>/g,'')}`; }catch(e){ return 'الوحدة · '+getDay(n).t; } }
+function lessonLabel(n,k){ try{ if(k>=100){ const l=(ncUnits()[n]||{ls:[]}).ls[k-100]; if(l) return `الوحدة ${n+1} · ${String(l.t).replace(/<[^>]+>/g,'')}`; } return `الوحدة ${n+1} · ${String(getDay(n).t).replace(/<[^>]+>/g,'')}`; }catch(e){ return 'الوحدة · '+getDay(n).t; } }
 /* ملاحظات ركن المتعلمين مربوطة بدرس المنهج الجديد نفسه: k = 100 + رقم الدرس داخل الوحدة.
    الملاحظات القديمة (k = 0..3 أجزاء المنهج القديم) تُنسب للدرس الأقرب لمحتواها داخل نفس الوحدة. */
 function ncULs(n){ try{ const U=ncUnits()[n]; return U?U.ls.map((l,li)=>({l,li})).filter(o=>!o.l.rev&&!o.l.all):[]; }catch(e){ return []; } }

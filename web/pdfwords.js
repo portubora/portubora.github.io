@@ -59,14 +59,17 @@ let PB_ART=null; function pbArt(p){ try{ const w=String(p||'').trim(); if(!w||/\
   return top+' '+w; }catch(err){ return p; } }
 /* تنزيل: kind = 'lesson' (فهرس الدرس) | 'unit' (رقم الوحدة) | 'level' (رقم أول وحدة في المستوى) */
 async function pbPdfDownload(kind, ref, msg){ if(msg) msg.textContent='يتم تجهيز الملف… 📄';
-  try{ await loadJsPdf(); const F=ncFlat(), rows=[]; let title='', sub='', fname='';
-    const addLesson=(l,num)=>{ const it=(l.items||[]).filter(x=>x&&x.p); if(!it.length) return 0; rows.push({h:(num?'الدرس '+num+': ':'')+l.t, n:it.length+' كلمة'}); it.forEach(x=>rows.push({p:pbArt(x.p),r:x.r,m:x.m})); return it.length; };
-    const unitLs=ui=>F.map((l,i)=>({l,i})).filter(o=>o.l.ui===ui&&!o.l.rev&&!o.l.all);
+  try{ const F=ncFlat(), rows=[]; let title='', sub='', fname=''; const own=(()=>{ try{ return (typeof ownerBypass==='function'&&ownerBypass()); }catch(e){ return false; } })(), DN=ncDone(), ok=l=>own||!!DN[F.indexOf(l)];
+    { const pool=kind==='lesson'?[F[ref]]:kind==='unit'?F.filter(l=>l.ui===ref&&!l.rev&&!l.all):(()=>{ const LV=LVR.filter(r=>r[0]<=ref).pop(), nx=LVR.find(r=>r[0]>LV[0]), end=nx?nx[0]:1e9; return F.filter(l=>l.ui>=LV[0]&&l.ui<end&&!l.rev&&!l.all); })();
+      if(!pool.some(l=>l&&ok(l))){ if(msg) msg.textContent='🔒 أكمل الدروس أولًا لتنزيل كلماتها.'; return; } }
+    await loadJsPdf();
+    const addLesson=(l,num)=>{ if(!ok(l)) return 0; const it=(l.items||[]).filter(x=>x&&x.p); if(!it.length) return 0; rows.push({h:(num?'الدرس '+num+': ':'')+l.t, n:it.length+' كلمة'}); it.forEach(x=>rows.push({p:pbArt(x.p),r:x.r,m:x.m})); return it.length; };
+    const unitLs=ui=>F.map((l,i)=>({l,i})).filter(o=>o.l.ui===ui&&!o.l.rev&&!o.l.all&&ok(o.l));
     if(kind==='lesson'){ const l=F[ref]; const n=addLesson(l,0); title=l.t; sub=`الوحدة ${l.ui+1}: ${l.unit} · ${n} كلمة`; fname=`PortuBora-Licao-${ref+1}.pdf`; }
-    else if(kind==='unit'){ const L=unitLs(ref); let n=0; L.forEach((o,k)=>n+=addLesson(o.l,k+1)); title=`الوحدة ${ref+1}: ${L[0]?L[0].l.unit:''}`; sub=`كلمات الوحدة · ${L.length} ${L.length===1?'درس':'دروس'} · ${n} كلمة`; fname=`PortuBora-Unidade-${ref+1}.pdf`; }
+    else if(kind==='unit'){ const L=unitLs(ref); let n=0; L.forEach((o,k)=>n+=addLesson(o.l,k+1)); title=`الوحدة ${ref+1}: ${L[0]?L[0].l.unit:''}`; sub=`${own?'كلمات الوحدة':'كلماتك من هذه الوحدة'} · ${L.length} ${L.length===1?'درس':'دروس'} · ${n} كلمة`; fname=`PortuBora-Unidade-${ref+1}.pdf`; }
     else { const LV=LVR.filter(r=>r[0]<=ref).pop(), nx=LVR.find(r=>r[0]>LV[0]), end=nx?nx[0]:1e9; let n=0, nu=0;
       [...new Set(F.filter(l=>l.ui>=LV[0]&&l.ui<end).map(l=>l.ui))].forEach(ui=>{ const L=unitLs(ui); if(!L.length) return; nu++; rows.push({h:`الوحدة ${ui+1}: ${L[0].l.unit}`, n:''}); L.forEach(o=>{ const it=(o.l.items||[]).filter(x=>x&&x.p); it.forEach(x=>rows.push({p:pbArt(x.p),r:x.r,m:x.m})); n+=it.length; }); });
-      title=`${LV[2]} · ${LV[3]}`; sub=`كلمات المستوى · ${nu} وحدة · ${n} كلمة`; fname=`PortuBora-Nivel-${(String(LV[3]||'').match(/[A-C][12]/)||[LVR.indexOf(LV)+1])[0]}.pdf`; }
+      title=`${LV[2]} · ${LV[3]}`; sub=`${own?'كلمات المستوى':'كلماتك من هذا المستوى'} · ${nu} وحدة · ${n} كلمة`; fname=`PortuBora-Nivel-${(String(LV[3]||'').match(/[A-C][12]/)||[LVR.indexOf(LV)+1])[0]}.pdf`; }
     const cs=await pbWordsPages(title, sub, rows); const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
     cs.forEach((c,k)=>{ if(k) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.72),'JPEG',0,0,210,297,undefined,'FAST'); });
     if(IS_APP&&window.AndroidApp&&AndroidApp.sharePdf){ const ok=AndroidApp.sharePdf(pdf.output('datauristring').split(',')[1], fname); if(ok){ if(msg) msg.textContent='✅ حُفظ في Download/PortuBora — اختر واتساب للمشاركة، أو «الملفات» لحفظه في المكان الذي تريده.'; return; } }
@@ -75,7 +78,7 @@ async function pbPdfDownload(kind, ref, msg){ if(msg) msg.textContent='يتم ت
 (function(){ const css=document.createElement('style'); css.textContent='.pbpdf{display:block;margin:10px auto 4px;border:2px dashed #9FC9AE;background:#F1F8F3;color:#0B6B3A;font-weight:800;border-radius:14px;padding:9px 16px;font-family:inherit;font-size:14px}.pbpdfm{text-align:center;font-size:12px;color:#5E6B62;min-height:1em}'; document.head.appendChild(css);
   const mk=(label,kind,ref)=>{ const w=document.createElement('div'); w.innerHTML=`<button type="button" class="pbpdf">${label}</button><div class="pbpdfm"></div>`; w.firstChild.onclick=()=>pbPdfDownload(kind,ref,w.lastChild); return w; };
   new MutationObserver(()=>{ try{
-    const fl=document.getElementById('ncFl'); if(fl&&!fl.__pdf&&/أعد الدرس كاملًا بأسئلته/.test(fl.textContent)&&document.getElementById('ncBk')){ fl.__pdf=1; const m=(location.hash.match(/newc-(\d+)/)||[])[1]; if(m!=null) fl.insertAdjacentElement('beforebegin',mk('📄 تنزيل كلمات الدرس PDF','lesson',+m)); }
+    const fl=document.getElementById('ncFl'); if(fl&&!fl.__pdf&&/أعد الدرس كاملًا بأسئلته/.test(fl.textContent)&&document.getElementById('ncBk')){ fl.__pdf=1; const m=(location.hash.match(/newc-(\d+)/)||[])[1]; if(m!=null&&((()=>{ try{ return (typeof ownerBypass==='function'&&ownerBypass()); }catch(e){ return false; } })()||ncDone()[+m])) fl.insertAdjacentElement('beforebegin',mk('📄 تنزيل كلمات الدرس PDF','lesson',+m)); }
     document.querySelectorAll('.l2path').forEach(pth=>{ if(pth.__pdf) return; const b=pth.querySelector('[data-n]'); if(!b) return; pth.__pdf=1; const ui=ncFlat()[+b.dataset.n].ui; pth.appendChild(mk('📘 تنزيل كلمات الوحدة PDF','unit',ui)); });
     document.querySelectorAll('.l2lv>.l2body').forEach(bd=>{ if(bd.__pdf) return; const b=bd.querySelector('[data-n],[data-u]'); if(!b) return; bd.__pdf=1; const ui=b.dataset.u!=null?+b.dataset.u:ncFlat()[+b.dataset.n].ui; bd.insertBefore(mk('📚 تنزيل كلمات المستوى كله PDF','level',ui),bd.firstChild); });
   }catch(e){} }).observe(document.documentElement,{childList:true,subtree:true}); })();

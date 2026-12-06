@@ -68,7 +68,7 @@ function player(box, qs, opts={}){
       if(sl.length){ const fill=()=>{ const W=inp.value.replace(/[?!.,;:…]/g,' ').trim().split(/\s+/).filter(Boolean); sl.forEach((s,k)=>{ const t=k===sl.length-1?W.slice(k).join(' '):(W[k]||''); s.textContent=t; s.classList.toggle('filled',!!t); }); }; inp.addEventListener('input',fill); }
       const micQ=(typeof micSupported==='function'&&micSupported())&&!!inp.closest('.pb-dict-line,.pb-cloze-line'); if(!micQ) inp.focus(); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') $('#qCheck').click(); });
       if(opts.nc){ const wrap=box.closest('.ncq')||box; const vis=()=>{ wrap.classList.add('typing'); setTimeout(()=>{ try{ inp.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} },350); };
-        inp.addEventListener('focus',vis); inp.addEventListener('blur',()=>setTimeout(()=>wrap.classList.remove('typing'),200)); if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ if(document.activeElement===inp) vis(); }); if(!micQ) vis(); } }
+        inp.addEventListener('focus',vis); inp.addEventListener('blur',()=>setTimeout(()=>wrap.classList.remove('typing'),200)); if(window.visualViewport){ if(window.__pbVV) visualViewport.removeEventListener('resize',window.__pbVV); window.__pbVV=()=>{ if(document.activeElement===inp) vis(); }; visualViewport.addEventListener('resize',window.__pbVV); } if(!micQ) vis(); } }
     if(q.t==='pbdictation')pbBindDictation(box,q);
     if(inlineCloze)pbBindCloze(box,inlineCloze);
     if(q.speak){ bindSpeak(box, q, (ok,heard)=>finish(ok,false,q.ans, heard?`<div class="small">🎙️ سمعتك تقول: <b dir="ltr">${esc(heard)}</b></div>`:'',heard||''), ()=>{ res.total--; i++; checkpoint(false); show(); }); }

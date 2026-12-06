@@ -70,43 +70,4 @@ function whoSheet(){ const m=document.createElement('div'); m.className='modal';
 }
 
 /* ================= PLACEMENT ================= */
-function placementPage(){
-  shell('','',`<div class="lsbar"><button class="x" id="lsX">✕</button><div class="stitle" style="margin:0;flex:1">🎯 تحديد المستوى</div></div><div id="stp" class="stp"></div>`,{full:true});
-  $('#lsX').onclick=()=>go(STATE.onboarded?'tools':'welcome');
-  const qs=[];LVR.forEach(([a,b],li)=>{
-    const candidates=[];const seen=new Set();
-    for(let n=a;n<=b;n++)getDay(n).quiz.forEach(q=>{
-      if(q.say||q.speak||q.match)return;
-      const signature=q.key||JSON.stringify([q.q,q.ans,q.a,q.c]);
-      if(!seen.has(signature)){seen.add(signature);candidates.push({...q,lv:li,key:null,noSrs:1});}
-    });
-    qs.push(...shuffle(candidates).slice(0,6));
-  });
-  const box=$('#stp');
-  if(qs.length!==24){box.innerHTML='<p class="warn">لا تتوفر أسئلة كافية لاختبار تحديد المستوى حاليًا.</p>';return;}
-  box.innerHTML=`<div class="center"><div class="bigemo">🎯</div><h2>اختبار تحديد المستوى</h2><p>24 سؤالًا، 6 لكل مستوى من الأربعة. النتيجة تقديرية لتحديد نقطة البداية، ولا تمنح نقاطًا أو تنهي دروسًا.</p><button class="btn wide" id="pgo">ابدأ التقييم</button></div>`;
-  $('#pgo').onclick=()=>{
-    const sc=[0,0,0,0],answered=[0,0,0,0];
-    player(box,qs,{record:false,xp:0,idk:true,onAnswer:(q,ok)=>{answered[q.lv]++;if(ok)sc[q.lv]++;},onDone:()=>{
-      let li=sc.findIndex((x,i)=>x<5||answered[i]<6);if(li<0)li=3;
-      const start=LVR[li][0],p=curP();
-      p.placement={scores:sc.slice(),answered:answered.slice(),start,at:Date.now()};
-      STATE.onboarded=true;persist();
-      box.innerHTML=`<div class="center"><div class="bigemo">📊</div><h2>نتيجة تحديد المستوى</h2>${LVR.slice(0,sc.length).map(([a,b,n,c],i)=>`<div class="certrow"><span>${n} ${c}</span><b>${sc[i]}/${answered[i]} ${sc[i]>=5&&answered[i]===6?'✅':''}</b></div>`).join('')}<p>نقترح البدء من <b>الدرس ${start}</b> — ${LVR[li][2]}.</p><p class="small">هذه نتيجة تشخيصية وليست شهادة إتقان. لم تُعلَّم أي دروس سابقة كمكتملة، ولم تتغير نقاطك أو مراحل مراجعتك.</p><button class="btn wide" id="ps">ابدأ من الدرس ${start}</button><button class="btn sec wide" id="p0" style="margin-top:8px">ابدأ من أول درس</button></div>`;
-      $('#ps').onclick=()=>{ if(typeof ncPlace==='function') ncPlace(start); go('lesson-'+start); };$('#p0').onclick=()=>{ curP().ncAskPl=0; persist(); go('lesson-0'); };
-    }});
-  };
-}
-
 /* ================= DICT ================= */
-function dictPage(){
-  buildDict();
-  shell('','',`<div class="lsbar"><button class="x" id="lsX">✕</button><div class="stitle" style="margin:0;flex:1">📖 القاموس</div></div><div class="stp"><input class="wi" id="dIn" dir="auto" placeholder="ابحث بالعربية أو بالبرتغالية…"><div class="small" style="margin:6px 0">${DICT.length} كلمة وجملة من ${LAST+1} وحدة</div><div id="dOut" class="words"></div></div>`,{full:true});
-  $('#lsX').onclick=()=>history.length>1?history.back():go('home');
-  const inp=$('#dIn'), out=$('#dOut');
-  const run=()=>{ const q=inp.value.trim(); if(q.length<2){ out.innerHTML=''; return; } const qp=normPt(q), qa=normAr(q);
-    const res=DICT.filter(e=>e.np.includes(qp)||e.nm.includes(qa)).sort((a,b)=>a.p.length-b.p.length).slice(0,60);
-    if(res.length) needAudio(Math.max(...res.map(e=>e.n)));
-    out.innerHTML=res.length?res.map(e=>`<div class="w"><button class="say" data-say="${esc(WA(e.p))}">🔊</button>${wimg(e.p)}<div class="txt"><div class="p pt">${esc(WA(e.p))}</div><div class="r">${esc(e.r)}</div><div class="m">${esc(e.m)}</div></div><a class="lk" href="#lesson-${e.n}">د${e.n}</a></div>`).join(''):'<p class="small">لا توجد نتائج.</p>'; };
-  let tm; inp.addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(run,200); }); inp.focus();
-}

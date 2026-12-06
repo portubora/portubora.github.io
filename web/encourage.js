@@ -4,7 +4,6 @@ let ACT_T=Date.now();
 setInterval(()=>{
   if(document.hidden || Date.now()-ACT_T>90000) return;   // يُحسب فقط وقت التفاعل الفعلي
   try{ const p=curP(), t=todayN(); const d=p.days[t]=p.days[t]||{a:0,c:0}; d.s=(d.s||0)+15; p.tsec=(p.tsec||0)+15;
-    if(typeof LS!=='undefined' && LS && /^#lesson-/.test(location.hash)) LS.sec=(LS.sec||0)+15;
     persist(); const m=document.getElementById('todayMin'); if(m) m.textContent=minTxt(d.s); }catch(e){}
 },15000);
 function minTxt(s){ s=s||0; const m=Math.round(s/60); if(m<60) return m+' د'; const h=Math.floor(m/60); return h+' س'+(m%60?' '+(m%60)+' د':''); }
@@ -76,9 +75,3 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) try{ icon
 window.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{ try{ if(typeof ncPage==='function'){ const op=ncPage; ncPage=function(i){ try{ const F=ncFlat(), L=F[i]; if(L&&!L.rev&&!L.all&&!(ncDone()||{})[i]) window.__ncIconLesson=i; }catch(e){} return op.apply(this,arguments); }; } iconSync(); }catch(e){} },1500));
 let REM_T=0; function remSoon(){ clearTimeout(REM_T); REM_T=setTimeout(()=>{ try{ remSync(); }catch(e){} },3000); }
 function toast(html){ const t=document.createElement('div'); t.className='toastb'; t.innerHTML=html; document.body.appendChild(t); requestAnimationFrame(()=>t.classList.add('on')); try{ sfxWin(); }catch(e){} setTimeout(()=>{ t.classList.remove('on'); setTimeout(()=>t.remove(),400); },2400); t.onclick=()=>t.remove(); }
-const CHEERS=['أحسنت! كل درس يقرّبك من الكلام بثقة 💪','رائع! استمر بنفس الحماس 🌟','ممتاز! البرتغالي صار أسهل عليك 👏','عمل جميل! خطوة جديدة نحو الطلاقة 🚀','برافو! Muito bem! 🇧🇷','تقدّم رائع — لا تتوقف الآن 🔥'];
-function resultExtra(n,first){
-  const sec=(LS&&LS.sec)||0, nw=first?wordsOf(n).length:0, L=levelProg();
-  return `<div class="rx"><div class="rx-g">${sec>=60?`<div><b>${minTxt(sec)}</b><span>وقت الدرس</span></div>`:''}${nw?`<div><b>+${nw}</b><span>كلمة جديدة</span></div>`:''}<div><b>${L.pct}%</b><span>من ${L.name}</span></div></div>
-    <div class="pg-bar"><i style="width:${L.pct}%;background:${L.col}"></i></div><div class="rx-c">${CHEERS[Math.floor(Math.random()*CHEERS.length)]}</div></div>`;
-}

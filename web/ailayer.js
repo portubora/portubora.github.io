@@ -1,8 +1,8 @@
 /* 🤖 طبقة الذكاء الاصطناعي بضوابط:
-   1) «اشرح لي غلطتي»: شرح عربي قصير بعد الخطأ — لا يقيّم ولا يغيّر المراحل.
+   1) «اشرح لي خطئي»: شرح عربي قصير بعد الخطأ — لا يقيّم ولا يغيّر المراحل.
    2) جمل جديدة من كلمات المتعلم فقط: يولّدها الذكاء الاصطناعي في الخلفية، ويفحصها البرنامج كلمةً كلمة على قاموس ما درسه؛ المرفوض يُحذف.
       المقبول يُحفظ على الجهاز ويظهر في «تمرين اليوم» حتى بلا إنترنت. */
-function aiWhyBtn(){ return '<button class="link sh-why" style="display:block;margin:4px auto 8px">🤔 اشرح لي غلطتي</button>'; }
+function aiWhyBtn(){ return '<button class="link sh-why" style="display:block;margin:4px auto 8px">🤔 اشرح لي خطئي</button>'; }
 function aiTxt(h){ const d=document.createElement('div'); d.innerHTML=String(h||''); return d.textContent.replace(/\s+/g,' ').trim(); }
 function aiWhySaveButton(out,q,full){
   const i=window.__ncActiveLessonIndex;

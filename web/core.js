@@ -11,8 +11,9 @@ function unitOfLesson(n){ return UNITS.findIndex(([a,b])=>n>=a&&n<=b); }
 function lvColor(n){ return LVR[levelOf(n)][5]; }
 
 /* ---------- state ---------- */
-function newProfile(name,d,w){ return {name:name, done:d||{}, wrong:w||{}, srs:{}, stats:{a:0,c:0}, days:{}, goal:30, xp:0, perfect:0, updated:Date.now()}; }
-function normProfile(p){ const n=newProfile(p&&p.name||'أنا'); const out=Object.assign(n, p||{}, {done:(p&&p.done)||{}, wrong:(p&&p.wrong)||{}, srs:(p&&p.srs)||{}, stats:(p&&p.stats)||{a:0,c:0}, days:(p&&p.days)||{}, xp:(p&&p.xp)||0, perfect:(p&&p.perfect)||0});
+function pbDoneView(p){ if(!p||typeof p!=='object') return p; try{ delete p.done; Object.defineProperty(p,'done',{configurable:true,enumerable:false,get:function(){ try{ return typeof ncUnitsOf==='function'?ncUnitsOf(this):{}; }catch(e){ return {}; } },set:function(){}}); }catch(e){} return p; }
+function newProfile(name,d,w){ return pbDoneView({name:name, wrong:w||{}, srs:{}, stats:{a:0,c:0}, days:{}, goal:30, xp:0, perfect:0, updated:Date.now()}); }
+function normProfile(p){ const n=newProfile(p&&p.name||'أنا'); const out=Object.assign(n, p||{}, {wrong:(p&&p.wrong)||{}, srs:(p&&p.srs)||{}, stats:(p&&p.stats)||{a:0,c:0}, days:(p&&p.days)||{}, xp:(p&&p.xp)||0, perfect:(p&&p.perfect)||0});
   // Older versions stored ordering questions (L3o2) separately from the same word (L3u2).
   // Migrate just that known legacy variant without touching lessons, achievements or unrelated SRS entries.
   Object.keys(out.srs).forEach(k=>{ const m=/^(L\d+o\d+|S[a-z0-9]+[mrlwdockfs]\d+)$/.exec(k); if(!m) return; const dest=unitOf(k), old=out.srs[k], cur=out.srs[dest];
@@ -32,7 +33,9 @@ let done, wrong;
 function useProfile(id){ STATE.active=id; const P=STATE.profiles[id]; done=P.done; wrong=P.wrong; if(typeof window.__portuResetProfileCaches==='function') window.__portuResetProfileCaches(); }
 useProfile(STATE.active);
 function curP(){ return STATE.profiles[STATE.active]; }
-function persist(){ const P=curP(); P.updated=Date.now(); try{ localStorage.setItem('ptState', JSON.stringify(STATE)); }catch(e){} }
+function persist(){ const P=curP(); P.updated=Date.now(); const s=JSON.stringify(STATE); try{ localStorage.setItem('ptState',s); return; }catch(e){}
+  const F=[['ptBeforeCS','ptBeforeRestore','ptWFX','ptCorner'],['ptAutoBk']]; for(let i=0;i<F.length;i++){ F[i].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} }); try{ localStorage.setItem('ptState',s); return; }catch(e){} }
+  if(!window.__pbFullWarn){ window.__pbFullWarn=1; try{ toastMini('⚠️ مساحة التخزين ممتلئة، ولم يُحفظ تقدّمك الأخير. افتح «حفظ التقدّم» وارفع نسخة إلى السحابة.'); }catch(e){} } }
 function save(){ persist(); }
 function saveWrong(){ persist(); }
 function wrongCount(){ return Object.keys(wrong).length; }
@@ -46,6 +49,8 @@ function rateVal(){ return STATE.settings.rate==='slow' ? 0.6 : 0.95; }
 function pbTtsEngine(){ try{ return (IS_APP&&AndroidApp.ttsEngine)?String(AndroidApp.ttsEngine()||''):''; }catch(e){ return ''; } }
 function pbTtsTrusted(){ const e=pbTtsEngine(); return !e||/google|samsung|smt/i.test(e); }
 function nativeTts(){ try{ return IS_APP && AndroidApp.hasTts(); }catch(e){ return false; } }
+/* 🔊 صوت واحد واضح: محرك Google/Samsung على الجهاز (أو صوت Google في المتصفح) أولًا دائمًا؛ التسجيلات القديمة احتياط للأجهزة بلا محرك جيد فقط */
+function pbGoodTts(){ try{ if(nativeTts()) return pbTtsTrusted(); return !IS_APP&&!!voice&&/google/i.test(voice.name||''); }catch(e){ return false; } }
 function voiceSource(){ return nativeTts()||voice ? 'google' : 'rec'; }
 const AUDIO_FILES=[['audio.js',0],['audio5.js',0],['audio6.js',0],['audio2.js',30],['audio3.js',60],['audio4.js',90],['audio7.js',0],['audio8.js',30],['audio9.js',0]];
 const audLoaded={}; window.AUD=window.AUD||{};
@@ -56,7 +61,7 @@ function speak(text, el, slowOnce){
   const slow=slowOnce||STATE.settings.rate==='slow';
   const mark=()=>{ if(el){ el.classList.add('playing'); setTimeout(()=>el.classList.remove('playing'),900); } };
   /* التسجيلات الجاهزة أولًا على كل الأجهزة (لا تعتمد على محرك النطق) */
-  { const src0=window.AUD&&window.AUD[key]; if(src0&&!window.__pbTtsFirst){ try{ if(audPlayer) audPlayer.pause(); audPlayer=new Audio(src0); audPlayer.playbackRate=slow?0.7:1; try{audPlayer.preservesPitch=true}catch(e){} mark(); const pr=audPlayer.play(); if(pr&&pr.catch) pr.catch(()=>{}); return; }catch(e){} } }
+  { const src0=window.AUD&&window.AUD[key]; if(src0&&!window.__pbTtsFirst&&!pbGoodTts()){ try{ if(audPlayer) audPlayer.pause(); audPlayer=new Audio(src0); audPlayer.playbackRate=slow?0.7:1; try{audPlayer.preservesPitch=true}catch(e){} mark(); const pr=audPlayer.play(); if(pr&&pr.catch) pr.catch(()=>{}); return; }catch(e){} } }
   /* محرك غير موثوق (ليس Google/Samsung): نركّب الجملة من التسجيلات أولًا */
   if(nativeTts()&&!pbTtsTrusted()&&speakStitch(key,slow)){ mark(); return; }
   if(nativeTts()){ try{ AndroidApp.speak(key, slowOnce?0.55:rateVal()); mark(); return; }catch(e){} }
@@ -180,6 +185,7 @@ function wordOfDay(){ buildDict(); const md=Math.max(1,maxDone()+1); const pool=
 /* ---------- Claude sample (web only) ---------- */
 const getSample=()=> (window.claude && claude.use) ? claude.use('sample') : Promise.resolve(gemSample());
 /* المعلم الذكي في تطبيق الأندرويد: Gemini (مفتاح المستخدم الخاص إن وُجد، وإلا عبر Google Script الخاص بالمالك) */
+function aiAcc(o){ try{ const a=typeof accGet==='function'&&accGet(); if(a&&a.e){ o.qe=a.e; o.qpk=a.pk; } }catch(e){} return o; }
 function gemUserKey(){ try{ return localStorage.getItem('ptGemKey')||''; }catch(e){ return ''; } }
 /* للطلبات: المدير الذي اختار خدمة مدفوعة أساسية (غير Gemini) لا يُرسل مفتاحه الشخصي، ويُرسل مفتاح المدير ليعمل بمفاتيحه المدفوعة بلا حد يومي */
 function aiOwnPaid(){ try{ return typeof trOwnerSafe==='function'&&trOwnerSafe()&&(localStorage.getItem('ptPrim')||'gem')!=='gem'; }catch(e){ return false; } }
@@ -215,7 +221,7 @@ function gemSample(){
   const call=async(prompt,json,smart)=>{
     const viaPaid=url&&typeof trOwnerSafe==='function'&&trOwnerSafe()&&(()=>{ try{ const v=localStorage.getItem('ptPrim'); return v&&v!=='gem'; }catch(e){ return false; } })();
     if(uk&&!viaPaid) return await gemDirect(uk,(typeof TSTD_C!=='undefined'?TSTD_C:'')+prompt+appRef(prompt),json); // مفتاح المستخدم وحده؛ لا تحويل صامت إلى الرصيد المشترك
-    let r; const ac=(typeof AbortController!=='undefined')?new AbortController():null, tm=ac?setTimeout(()=>ac.abort(), smart?60000:45000):0; try{ r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'ai',uid:(typeof lgId==='function'?lgId():''),prompt:String(prompt)+appRef(prompt),json:!!json,smart:!!smart,alt:aiAltTake(),key:(typeof trOwnerSafe==='function'&&trOwnerSafe()&&typeof adminGet==='function')?adminGet('ptAdminKey',''):undefined}),signal:ac?ac.signal:undefined}).then(x=>x.json()); }catch(e){ throw {code:(e&&e.name==='AbortError')?'busy':'network'}; } finally{ clearTimeout(tm); }
+    let r; const ac=(typeof AbortController!=='undefined')?new AbortController():null, tm=ac?setTimeout(()=>ac.abort(), smart?60000:45000):0; try{ r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(aiAcc({op:'ai',uid:(typeof lgId==='function'?lgId():''),prompt:String(prompt)+appRef(prompt),json:!!json,smart:!!smart,alt:aiAltTake(),key:(typeof trOwnerSafe==='function'&&trOwnerSafe()&&typeof adminGet==='function')?adminGet('ptAdminKey',''):undefined})),signal:ac?ac.signal:undefined}).then(x=>x.json()); }catch(e){ throw {code:(e&&e.name==='AbortError')?'busy':'network'}; } finally{ clearTimeout(tm); }
     if(r&&r.lim) try{ localStorage.setItem('ptAiLeft',JSON.stringify({d:todayN(),left:r.left!=null?r.left:0,lim:r.lim})); }catch(e){}
     if(!r||!r.ok) throw {code:(r&&r.err)||'ai_err'}; return String(r.text||''); };
   const s=async(prompt,opts)=>{ const t=await call(prompt,false,!!(opts&&opts.smart===true)); if(opts&&opts.onText) opts.onText({text:t}); return t; };
@@ -229,7 +235,7 @@ function capFor(code){ if((code==='quota'||code==='quota_all')&&aiOwnPaid()) ret
     m.querySelector('#qmGuide').onclick=()=>{ try{ keyGuide(0); }catch(e){} };
     m.querySelector('#qmSave').onclick=()=>{ const v=m.querySelector('#qmIn').value.trim(); if(!/^(AQ\.[\w.\-]{20,}|AIza[\w-]{20,})$/.test(v)){ toastMini('المفتاح يجب أن يبدأ بـ AQ. أو AIza'); return; } try{ localStorage.setItem('ptGemKey',v); }catch(e){} m.remove(); toastMini('✅ حُفظ مفتاحك — اضغط «حاول مرة أخرى» لتكمل الحوار'); };
     m.querySelector('#qmNo').onclick=()=>m.remove(); } },50);
-  return ({quota:'انتهت طلبات المعلم المجانية لليوم. يمكنك المتابعة بمفتاحك الخاص.',quota_all:'وصل المعلم المجاني إلى حد الطلبات اليومي. يمكنك المتابعة بمفتاحك الخاص.',network:'تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.',busy:'المعلم مشغول الآن (الحصة المجانية لليوم انتهت أو الطلبات كثيرة). حاول بعد قليل، أو ضع مفتاح Gemini الخاص بك من «حسابي».',nokey:'المعلم الذكي لم يُفعَّل بعد من صاحب التطبيق.',badkey:'مفتاح Gemini الخاص بك غير صحيح. راجعه من «حسابي».',ai_err:'حدث خطأ بسيط، حاول مرة أخرى.',not_granted:'يجب أن توافق على أن تستخدم الصفحة Claude من حسابك.',rate_limited:'طلبات كثيرة متتالية. انتظر قليلًا وحاول مرة أخرى.',session_expired:'سجّل الدخول مرة أخرى في Claude.',invalid_json:'الرد لم يأتِ صحيحًا. حاول مرة أخرى.',refused:'هذا الطلب رُفض. جرّب صيغة أخرى.',sampling_disabled:'المعلم الذكي غير متاح لهذا الحساب.'})[code] || 'حدثت مشكلة. حاول مرة أخرى.'; }
+  return ({quota:'انتهت طلبات المعلم المجانية لليوم. يمكنك المتابعة بمفتاحك الخاص.',quota_all:'وصل المعلم المجاني إلى حد الطلبات اليومي. يمكنك المتابعة بمفتاحك الخاص.',network:'تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.',busy:'المعلم مشغول الآن (الحصة المجانية لليوم انتهت أو الطلبات كثيرة). حاول بعد قليل، أو ضع مفتاح Gemini الخاص بك من «حسابي».',nokey:'المعلم الذكي لم يُفعَّل بعد من PortuBora.',acct:'المعلم الذكي متوقف لأن حسابك غير مفعّل حاليًا.',badkey:'مفتاح Gemini الخاص بك غير صحيح. راجعه من «حسابي».',ai_err:'حدث خطأ بسيط، حاول مرة أخرى.',not_granted:'يجب أن توافق على أن تستخدم الصفحة Claude من حسابك.',rate_limited:'طلبات كثيرة متتالية. انتظر قليلًا وحاول مرة أخرى.',session_expired:'سجّل الدخول مرة أخرى في Claude.',invalid_json:'الرد لم يأتِ صحيحًا. حاول مرة أخرى.',refused:'هذا الطلب رُفض. جرّب صيغة أخرى.',sampling_disabled:'المعلم الذكي غير متاح لهذا الحساب.'})[code] || 'حدثت مشكلة. حاول مرة أخرى.'; }
 function lvText(){ const m=maxDone(); const li=levelOf(Math.max(0,m)); return LVR[li][3]+(m<5?' (absolute beginner)':''); }
 
 /* منع تحرّك الصفحة الخلفية أثناء فتح أي نافذة */

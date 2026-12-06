@@ -1,6 +1,6 @@
 /* x-config.js — إعدادات المالك والتواصل وPDF والرسائل (جزء من extras.js سابقًا) */
 /* ================= إعدادات صاحب التطبيق ================= */
-const APP_VER="7.0.5";
+const APP_VER="7.0.7";
 const MSG_URL='https://script.google.com/macros/s/AKfycbxjNDHm8pdxu1OOfQN_WSP97thy8wkUpggdYkH2Q2fGvLKAeriOXumrI0vCZH1U9lmtcA/exec';                        // رابط Google Apps Script (/exec) — يتحط لما المالك يبعته
 
 /* ================= تواصل مع صاحب التطبيق ================= */

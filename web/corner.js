@@ -5,7 +5,7 @@ const CN_TTL=30*60e3;
 function cnCache(){ try{ return JSON.parse(localStorage.getItem('ptCorner')||'null')||{t:0,notes:[],qs:[]}; }catch(e){ return {t:0,notes:[],qs:[]}; } }
 function cnPost(body){ const u=msgUrl(); if(!u) return Promise.reject('url'); return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(r=>r.json()); }
 function cnFetch(force){ const c=cnCache(); if(!force&&Date.now()-c.t<CN_TTL) return Promise.resolve(c);
-  return cnPost({op:'cget'}).then(r=>{ if(r&&r.ok){ const v={t:Date.now(),notes:r.notes||[],qs:r.qs||[]}; try{ localStorage.setItem('ptCorner',JSON.stringify(v)); }catch(e){} return v; } return c; }).catch(()=>c); }
+  return cnPost({op:'cnget'}).then(r=>{ if(r&&r.ok){ const v={t:Date.now(),notes:r.notes||[],qs:r.qs||[]}; try{ localStorage.setItem('ptCorner',JSON.stringify(v)); }catch(e){} return v; } return c; }).catch(()=>c); }
 function cnMine(){ const p=curP(); return p.cq=p.cq||[]; }
 /* بنك أسئلة خاص بالمستخدم لملاحظات «للجميع» (يجدده من عنده، ويُخصم من رصيده أو مفتاحه، ولا يغيّر شيئًا عند الآخرين) */
 function cnOwn(id){ const p=curP(); p.cnq=p.cnq||{}; return id==null?p.cnq:p.cnq[id]; }
@@ -87,7 +87,7 @@ function noteSheet(n,k,tab){
   const go1=m.querySelector('#cnGo'); if(go1) go1.onclick=async()=>{ const q=m.querySelector('#cnQ').value.trim(), nick=m.querySelector('#cnNick').value.trim().slice(0,16), out=m.querySelector('#cnA');
     if(q.length<4){ out.textContent='اكتب سؤالك أولًا.'; return; } try{ localStorage.setItem('ptNick',nick); }catch(e){}
     go1.disabled=true; out.textContent='المعلم يفكر… 🤔';
-    try{ const r=await cnPost({op:'cask',ref:(typeof appRef==='function'?appRef(q):''),alt:aiAltTake(),uk:aiUk(),key:aiOwnKey(),n,k:(k<0?noteK(n):k),q,nick,uid:(typeof lgId==='function'?lgId():''),lt:String(getDay(n).t).replace(/<[^>]+>/g,'')});
+    try{ const r=await cnPost(aiAcc({op:'cask',ref:(typeof appRef==='function'?appRef(q):''),alt:aiAltTake(),uk:aiUk(),key:aiOwnKey(),n,k:(k<0?noteK(n):k),q,nick,uid:(typeof lgId==='function'?lgId():''),lt:String(getDay(n).t).replace(/<[^>]+>/g,'')}));
       if(!r||!r.ok){ go1.disabled=false; aiErr(out,(r&&r.err)||'network',()=>go1.onclick()); return; }
       const p=curP(); cnMine().push({id:r.id,n,k,q,a:r.a,ts:Date.now()}); persist();
       go1.disabled=false; const d0=getDay(n); aiConv(out,{q,a:r.a,n,k,save:'📌 احفظه في ملاحظاتي',note:'⏳ سؤالك الأول سيظهر للجميع بعد موافقة المدير. تجده في «📌 لي».',ctx:`The question is about lesson ${n}: "${String(d0.t).replace(/<[^>]+>/g,'')}" (goal: ${d0.goal||''}).`});
