@@ -59,7 +59,7 @@ function kidL2Act(i,k){ const U=KID_L2[i]; if(!U||!kidLvOpen(1)) return go('kid'
   go(back); }
 
 /* 🦜 المستوى 3: حوار مكتوب */
-function kidL3(i){ const D=KID_L3[i]; if(!D||!kidLvOpen(2)) return go('kid'); const old=kidOld(); let j=0;
+function kidL3(i){ const D=KID_L3[i]; if(!D||(!window.KID_PATH_CB&&!kidLvOpen(2))) return go('kid'); /* إصلاح 7.0.8: الحوار من المسار لا يخضع لشرط المستويات القديمة */ const old=kidOld(); let j=0;
   const step=()=>{ const t=D.d[j]; if(!t) return kidL3Win(i);
     if(t.s){ const B=kidShell(D.e+' '+D.t,`<div class="kdchat">${kidTeach(D.h,110)}<div class="kdbub pt" dir="ltr">${esc(t.s)}</div><div class="kdarbig sm">${esc(t.a)}</div><span id="kdT"></span><span id="kdA"></span></div><button class="kdbig" id="kdN">←</button>`,'kid');
       kidSayThen(t.s,t.a,()=>{ if(D.d[j+1]&&D.d[j+1].k&&$('#kdN')) setTimeout(()=>{ if($('#kdN')){ j++; step(); } },700); });
@@ -79,7 +79,7 @@ function kidL3Win(i){ const p=kidSt(), D=KID_L3[i]; p.kidL3=p.kidL3||{}; const f
   $('#kdA2').onclick=()=>kidL3(i); $('#kdH').onclick=()=>go('kid'); try{ speak('Parabéns!'); }catch(e){} }
 
 /* 🦅 المستوى 4: حكاية باختيارات */
-function kidL4(i){ const S=KID_L4[i]; if(!S||!kidLvOpen(3)) return go('kid'); let j=0, said=0;
+function kidL4(i){ const S=KID_L4[i]; if(!S||(!window.KID_PATH_CB&&!kidLvOpen(3))) return go('kid'); /* إصلاح 7.0.8: الحكاية من المسار لا تخضع لشرط المستويات القديمة */ let j=0, said=0;
   const page=()=>{ const g=S.pg[j]; if(!g) return kidL4Win(i);
     const B=kidShell(S.e+' '+S.t,`<div class="kdstory">${kImg(g.i,'kimg big2')}<div class="kdarbig sm">${esc(g.a)}</div><div class="kdw pt" dir="ltr">${esc(g.p)}</div></div>
       ${g.c?`<div class="kdopts n2">${g.c.map((c,q)=>`<button class="kdopt" data-q="${q}">${kImg(c[1],'kimg')}<small>${esc(c[2])}</small></button>`).join('')}</div>`:g.say&&micSupported()?`<div class="kdq2 center">🗣️ قل: <b class="pt" dir="ltr">${esc(g.say)}</b></div><button class="kdmic" id="kdM">🎙️</button><div class="kdfb" id="kdF"></div>`:`<button class="kdbig" id="kdN">←</button>`}`,'kid');
