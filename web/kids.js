@@ -96,7 +96,7 @@ function kidShell(title,html,back){ document.body.classList.add('kidmode'); try{
   shell('','',`<div class="kdtop"><span class="kdl" id="kdL">${kidLouro('happy',54)}</span><b>${title}</b><span class="kdstar">⭐ ${kidTotal()}</span>${back?`<button class="kdback" id="kdBk">🏠<small>الرئيسية</small></button>`:''}</div><div class="kdbody" id="kdB">${html}</div>`,{full:true});
   const L=$('#kdL'); let t=null; const start=e=>{ e.preventDefault(); t=setTimeout(kidExit,3000); L.classList.add('hold'); }, stop=()=>{ clearTimeout(t); L.classList.remove('hold'); };
   L.addEventListener('touchstart',start,{passive:false}); L.addEventListener('mousedown',start); ['touchend','touchcancel','mouseup','mouseleave'].forEach(ev=>L.addEventListener(ev,stop));
-  const b=$('#kdBk'); if(b) b.onclick=()=>go('kid'); { const x=document.createElement('button'); x.className='kdexit'; x.type='button'; x.textContent='👨‍👩‍👧 خروج الوالدين'; x.style.cssText='display:block;margin:22px auto 8px;border:1.5px solid #CBD5CF;background:#fff;color:#5E6B62;border-radius:99px;padding:8px 18px;font-weight:700;font-size:14px'; x.onclick=kidExit; const kb=$('#kdB'); if(kb) kb.insertAdjacentElement('afterend',x); } return $('#kdB'); }
+  const b=$('#kdBk'); if(b) b.onclick=()=>go('kid'); { const x=document.createElement('button'); x.className='kdexit'; x.type='button'; x.textContent='👨‍👩‍👧 خروج الوالدين'; x.style.cssText='display:block;margin:0 auto 10px;border:1.5px solid #CBD5CF;background:#fff;color:#5E6B62;border-radius:99px;padding:8px 18px;font-weight:700;font-size:14px'; x.onclick=kidExit; const kb=$('#kdB'); if(kb) kb.insertAdjacentElement('beforebegin',x); } /* 7.0.9: زر خروج الوالدين أعلى الصفحة */ return $('#kdB'); }
 /* الخروج للكبار: ضغط مستمر 3 ثوانٍ على الببغاء لورو ثم زر تأكيد — بلا رقم سري حتى لا يُنسى */
 /* 🔒 بوابة الوالدين: زر واضح ← يكتب الوالد اسمه (اسم ملف الكبار) أو إيميل الحساب */
 function kidGateNorm(x){ return String(x||'').trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' '); }
@@ -122,7 +122,7 @@ function kidAlbum(){ const p=kidSt();
 function kidSetup(fromWelcome){ document.body.classList.remove('kidmode');
   shell('','',`<div class="onb"><div class="logo">${kidLouro('happy',110)}</div><h2>🧒 PortuBora للصغار</h2>
     <input class="wi ar" id="kdNm" placeholder="اسم الطفل"><div class="small" style="margin:8px 0 4px">عمره</div><div class="kdages">${[4,5,6,7,8,9,10,11,12].map(a=>`<button class="chip" data-a="${a}">${a}</button>`).join('')}</div>
-    <div class="small" style="margin:10px 0 4px">🦜 للخروج من عالم الطفل: اضغط «👨‍👩‍👧 خروج الوالدين» أسفل الشاشة، واكتب اسمك أو إيميل الحساب.</div>
+    <div class="small" style="margin:10px 0 4px">🦜 للخروج من عالم الطفل: اضغط «👨‍👩‍👧 خروج الوالدين» أعلى الشاشة، واكتب اسمك أو إيميل الحساب.</div>
     <button class="btn wide" id="kdGo">ابدأ ←</button><button class="btn sec wide" id="kdCx" style="margin-top:8px">رجوع</button></div>`,{full:true});
   let age=0; document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ age=+b.dataset.a; document.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on',x===b)); });
   $('#kdCx').onclick=()=>{ document.body.classList.remove('kidmode'); if(fromWelcome) return welcomePage(0); if(location.hash==='#kids'&&typeof kidsPage==='function') return kidsPage(); go('kids'); };

@@ -59,7 +59,7 @@ function kpScene(A,sc,next,prev,atEnd){ let i=atEnd?sc.length-1:0; const draw=()
     A.innerHTML=`<div class="kdstory" id="kdC">${kImg(x[0],'kimg big')}<div class="kdw pt" dir="ltr">${esc(x[1])}</div><div class="kdar">${esc(x[2])}</div></div><div class="kdnav"><button class="kdbig sec" id="kdP">→</button><span>${i+1} / ${sc.length}</span><button class="kdbig" id="kdN">←</button></div>`;
     speak(x[1]); $('#kdC').onclick=()=>{ kReplay($('#kdC')); speak(x[1]); }; $('#kdP').onclick=()=>window.__kpPrev(); $('#kdN').onclick=()=>{ i++; i<sc.length?draw():next(); }; }; draw(); }
 function kpLearn(A,W,next,prev,atEnd){ let i=atEnd?W.length-1:0; const draw=()=>{ const w=W[i]; window.__kpPrev=()=>{ if(i>0){ i--; draw(); } else if(prev) prev(); else go('kid'); };
-    A.innerHTML=`<div class="kdcard" id="kdC">${kImg(w[1],'kimg big')}<div class="kdarbig">${esc(w[2])}</div><div class="kdw pt" dir="ltr">${esc(w[0])}</div></div><div class="kdnav"><button class="kdbig sec" id="kdP">→</button><span>${i+1} / ${W.length}</span><button class="kdbig" id="kdN">←</button></div>`;
+    A.innerHTML=`<div class="kdcard" id="kdC">${kImg(w[1],'kimg big')}<div class="kdarbig">${esc(w[2])}</div><div class="kdw pt" dir="ltr">${esc(w[0])}</div></div><div class="kdnav"><button class="kdbig sec" id="kdP">→</button><span dir="ltr">${i+1} / ${W.length}</span><button class="kdbig" id="kdN">←</button></div>`;
     kidSay(w[0]); $('#kdC').onclick=()=>{ kReplay($('#kdC')); kidSay(w[0]); }; $('#kdP').onclick=()=>window.__kpPrev(); $('#kdN').onclick=()=>{ i++; i<W.length?draw():next(); }; }; draw(); }
 /* اسمع والمس — help: أول ظهور لكل كلمة تتوهج صورتها الصحيحة بعد ثانيتين (تعلّم بلا خطأ) */
 function kpTap(A,W,o,next){ const seq=[]; const pool=W.slice(); for(let k=0;k<o.n;k++) seq.push(pool[k%pool.length]); const T=o.help?W.concat(shuffle(seq.slice(W.length))):shuffle(seq); let r=0; const seen=new Set();
@@ -121,7 +121,7 @@ const KP_G=[['cards','👀','بطاقات'],['balloon','🎈','البالونا�
 function kpTopic(t){ const T=KID_TOP[t]; if(!T) return go('kid-play');
   const B=kidShell(T.e+' '+T.t,`<div class="kdgrid">${KP_G.map(([g,e,n])=>`<button class="kdtile" style="--kc:#26A69A" data-g="${g}"><span class="kpge">${e}</span><b>${n}</b></button>`).join('')}</div>`,'kid-play');
   B.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>go('kid-play-'+t+'-'+b.dataset.g)); }
-function kpTopicGame(t,g){ const T=KID_TOP[t]; if(!T) return go('kid-play'); const all=kpTopW(t), W=shuffle(all.slice()).slice(0,g==='cards'?all.length:4);
+function kpTopicGame(t,g){ const T=KID_TOP[t]; if(!T) return go('kid-play'); const all=kpTopW(t), ord=T.u==='num'||T.u==='abc'||(!!T.w&&/أيام/.test(T.t)), W=(g==='cards'&&ord)?all.slice():shuffle(all.slice()).slice(0,g==='cards'?all.length:4); /* 7.0.9: البطاقات بالترتيب للأرقام والأيام والحروف؛ الألعاب تخلط للاختبار */
   kidShell(T.e+' '+T.t,'<div id="kpA"></div>','kid-play-'+t); kpBackArm(()=>window.__kpPrev?window.__kpPrev():go('kid-play-'+t)); window.__kpPrev=()=>go('kid-play-'+t); const A=$('#kpA'), fin=()=>{ const p=kidSt(); p.kpPlays=(p.kpPlays||0)+1; let st=null; if(p.kpPlays%5===0) st=kidSticker(); persist(); kpPraise($('#kdB'),()=>go('kid-play-'+t),st?`<div class="kdnew">🎁 ملصق جديد!</div><img class="kdstk big" src="kst/${st}.webp">`:''); };
   if(g==='cards') return kpLearn(A,W,fin,()=>go('kid-play-'+t)); if(g==='tap') return kpTap(A,W,{help:false,n:8},fin); return kpGame(A,g,W,fin); }
 

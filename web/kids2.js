@@ -17,7 +17,7 @@ kidHome=function(){ const p=kidSt(); window.KID_LV_I=window.KID_LV_I||0; const L
   else if(L===2) body=`<div class="kdhost">${kidTeach('sara',56)}<span>المعلمة <b>سارة</b>: تعال نتكلم!</span></div><div class="kdgrid">${KID_L3.map((D,i)=>`<button class="kdtile" style="--kc:#26A69A" data-g="kid-l3-${i}">${kImg(D.e)}<b>${D.t}</b><span class="kds">${(p.kidL3||{})[D.id]?'⭐':'☆'}</span></button>`).join('')}</div>`;
   else body=`<div class="kdhost">${kidTeach('yara',48)}${kidTeach('sara',48)}<span>حكايات تختار أنت ماذا يحدث فيها!</span></div><div class="kdgrid">${KID_L4.map((S,i)=>`<button class="kdtile" style="--kc:#7E57C2" data-g="kid-l4-${i}">${kImg(S.e)}<b>${S.t}</b><span class="kds">${(p.kidL4||{})[S.id]?'⭐':'☆'}</span></button>`).join('')}</div>`;
   const B=kidShell('مرحبًا يا '+esc(p.name)+'!',`<div class="kdlv">${KID_LV.map(([e,t],i)=>`<button class="${i===L?'on':''}" data-l="${i}">${kidLvOpen(i)?e:'🔒'}<small>${t}</small></button>`).join('')}</div>${body}
-    <button class="kdbig" id="kdAl">📒 ألبوم الملصقات (${p.kidS.length})</button><div class="kdhint">للوالدين: اضغط «👨‍👩‍👧 خروج الوالدين» أسفل الشاشة</div>`);
+    <button class="kdbig" id="kdAl">📒 ألبوم الملصقات (${p.kidS.length})</button><div class="kdhint">للوالدين: اضغط «👨‍👩‍👧 خروج الوالدين» أعلى الشاشة</div>`);
   B.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ window.KID_LV_I=+b.dataset.l; kidHome(); });
   B.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>go(b.dataset.g)); $('#kdAl').onclick=()=>go('kid-album'); };
 (function(){ const kr=kidRoute; kidRoute=function(h){ if(!kidIs()) return kr(h); let m;
